@@ -80,6 +80,8 @@ extern int heureMaxFermeture;
 extern int minuteMaxFermeture;
 extern int tempoFermetureMinutes;
 
+extern bool modeAutomatiqueActif;  // Pour réactivation après acquittement erreur
+
 // Fonctions externes / External functions
 extern void allumerLCD();
 extern void eteindreLCD();

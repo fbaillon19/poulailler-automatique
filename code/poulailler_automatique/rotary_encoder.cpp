@@ -343,8 +343,10 @@ static void onEncoderButtonVeryLongPress() {
     Serial.print(F("  → Acquittement erreur: "));
     Serial.println(erreurActuelle);
     erreurActuelle = 0;  // AUCUNE_ERREUR
+    modeAutomatiqueActif = true;  // Réactiver mode automatique
     lcd.clear();
     allumerLCD();
+    Serial.println(F("  → Mode automatique réactivé"));
   } else {
     Serial.println(F("  → Aucune erreur à acquitter"));
   }

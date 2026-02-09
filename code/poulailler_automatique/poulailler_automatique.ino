@@ -449,23 +449,50 @@ void loop() {
 // FONCTIONS GESTION ERREURS / ERROR MANAGEMENT FUNCTIONS
 // ============================================================================
 void gererErreurs() {
-  verifierCapteursFinCourse();
+  // Note: Vérification capteurs fin de course déplacée AVANT mouvement porte
+  // (voir verifierCoherenceCapteurs() appelée dans ouvrirPorte/fermerPorte)
   verifierCapteurLuminosite();
   verifierRTC();
   verifierTension();
   gererLEDErreur();
 }
 
-void verifierCapteursFinCourse() {
-  // Vérifier si les deux capteurs sont activés (impossible physiquement)
+bool verifierCoherenceCapteurs() {
+  // Vérification capteurs AVANT mouvement porte
+  // Retourne true si OK, false si erreur
+  
   if (digitalRead(FIN_COURSE_HAUT) == LOW && 
       digitalRead(FIN_COURSE_BAS) == LOW) {
-    if (erreurActuelle != ERREUR_CAPTEURS_INCOHERENTS) {
-      Serial.println(F("ERREUR: Capteurs incohérents (les 2 actifs)"));
+    
+    Serial.println(F("Incohérence capteurs détectée, vérification dans 3s..."));
+    allumerLCD();  // Allumer LCD pour signaler
+    lcd.clear();
+    lcd.setCursor(0, 0);
+    lcd.print(F("Test capteurs"));
+    lcd.setCursor(0, 1);
+    lcd.print(F("Attente 3s..."));
+    
+    delay(3000);  // Attendre 3 secondes (poule part)
+    
+    // Revérifier
+    if (digitalRead(FIN_COURSE_HAUT) == LOW && 
+        digitalRead(FIN_COURSE_BAS) == LOW) {
+      
+      // Toujours incohérent après 3s → ERREUR confirmée
+      Serial.println(F("ERREUR: Capteurs incohérents confirmé (3s)"));
       erreurActuelle = ERREUR_CAPTEURS_INCOHERENTS;
-      arreterMoteur();
+      modeAutomatiqueActif = false;
+      lcd.clear();
+      return false;
+      
+    } else {
+      Serial.println(F("Incohérence capteurs résolue (contact fugitif)"));
+      lcd.clear();
+      return true;
     }
   }
+  
+  return true;  // Capteurs OK
 }
 
 void verifierCapteurLuminosite() {
@@ -916,6 +943,13 @@ void chargerParametresEEPROM() {
 // ============================================================================
 void ouvrirPorte() {
   if (!porteOuverte && (etatActuel == ARRET || etatActuel == ERREUR_OBSTACLE)) {
+    
+    // VÉRIFICATION CAPTEURS AVANT mouvement
+    if (!verifierCoherenceCapteurs()) {
+      Serial.println(F(">>> ANNULATION ouverture (capteurs incohérents)"));
+      return;  // Ne pas ouvrir
+    }
+    
     Serial.println(F(">>> OUVERTURE PORTE"));
     allumerLCD();
     etatActuel = OUVERTURE;
@@ -927,6 +961,13 @@ void ouvrirPorte() {
 
 void fermerPorte() {
   if (porteOuverte && (etatActuel == ARRET || etatActuel == ERREUR_OBSTACLE)) {
+    
+    // VÉRIFICATION CAPTEURS AVANT mouvement
+    if (!verifierCoherenceCapteurs()) {
+      Serial.println(F(">>> ANNULATION fermeture (capteurs incohérents)"));
+      return;  // Ne pas fermer
+    }
+    
     Serial.println(F(">>> FERMETURE PORTE"));
     allumerLCD();
     etatActuel = FERMETURE;
