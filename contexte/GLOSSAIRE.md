@@ -1,0 +1,49 @@
+# GLOSSAIRE.md — Les mots de poulailler
+
+> Un mot, un sens. Ce document dit **quel mot désigne quoi** dans les documents,
+> les briefs, les retours et les échanges, et quels mots ne s'emploient pas parce
+> qu'ils désignent deux choses. Il ne décrit pas les choses : il renvoie au
+> document qui les décrit — [METHODE.md](METHODE.md) §1.
+>
+> Tenu par Cowork, mis à jour dans le commit qui introduit ou précise un terme —
+> [METHODE.md](METHODE.md) §8.
+>
+> **Mis à jour le : 2026-12-22** (raccordement au modèle)
+
+---
+
+## Le projet
+
+| Terme | Sens | Ne pas dire |
+|---|---|---|
+| **poulailler** | le projet, et ce dépôt — [INTENTION](INTENTION.md) | — |
+| **le magasin** | le dossier `Projets-Frederic/Poulailler` du Google Drive, où vit ce qui n'entre pas au dépôt — [METHODE](METHODE.md) §2 | « le Drive » seul, qui est le service entier |
+
+## La porte
+
+Ce que fait chaque chose est dans [utilisation](../docs/utilisation.md). Le code
+du programme a des identifiants français ; ils sont donnés quand ils diffèrent.
+
+| Terme | Sens | Ne pas dire |
+|---|---|---|
+| **la fin de course** haute, basse | le contact qui dit la porte ouverte, ou fermée — `FIN_COURSE_HAUT`, `FIN_COURSE_BAS` | « le capteur » seul, qui peut être celui de lumière |
+| **le seuil** | la valeur de lumière sous laquelle il fait nuit — `seuilLumiere` | — |
+| **la temporisation** | l'attente entre la nuit détectée et la fermeture — `tempoFermetureMinutes` | « le délai », qui est celui du moteur |
+| **le délai maximal** | la durée au-delà de laquelle un mouvement est arrêté — `timeoutOuverture`, `timeoutFermeture` | « la temporisation » |
+| **un obstacle** | un délai maximal dépassé, quelle qu'en soit la cause — `ERREUR_OBSTACLE` | — |
+| **une erreur** | une panne des fins de course ou de l'horloge — `ERREUR_…` | « une alerte » |
+| **une alerte** | un défaut de lumière ou de tension — `ALERTE_…` | « une erreur » |
+| **acquitter** | effacer une erreur ou une alerte, par l'appui de 5 s | « réinitialiser » |
+| **l'encodeur** | le bouton rotatif KY-040, qui tourne et s'enfonce | « le bouton », qui est l'ancien bouton-poussoir |
+
+## La méthode
+
+| Terme | Sens | Ne pas dire |
+|---|---|---|
+| **un brief** | un lot de travail confié, écrit par Cowork — [METHODE](METHODE.md) §3 | « une tâche », « un ticket » |
+| **un retour** | la réponse de l'exécutant à un brief, critère par critère — [METHODE](METHODE.md) §3 | « un compte rendu » |
+| **un ADR** | une décision d'architecture argumentée — [gabarit](gabarits/adr.md) | — |
+| **le contradicteur** | l'agent qui relit un brief ou un ADR sans en avoir vu la rédaction — [CONTRADICTEUR](CONTRADICTEUR.md) | « le relecteur » |
+| **la barrière** | `tools/coherence.py`, qui vérifie la méthode à chaque envoi — [METHODE](METHODE.md) §1 | — |
+| **un composant** | un dossier de premier niveau qui a son propre `CLAUDE.md` — [README](../README.md) | « un module », qui est une unité de code |
+| **l'auteur** | F. Baillon, qui arbitre — [METHODE](METHODE.md) §3 | « l'utilisateur » |
