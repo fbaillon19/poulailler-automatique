@@ -1,0 +1,19 @@
+# Commun à tous les projets issus du modèle : refuse une mise à jour du modèle
+# dont les conflits n'ont pas été résolus.
+
+name: mise à jour du modèle
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  conflits:
+    name: Aucun conflit laissé en place
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fichiers .rej et marqueurs de conflit
+        run: |
+          if git ls-files | grep -E '\.rej$'; then echo "Fichiers .rej : conflits de mise à jour à résoudre."; exit 1; fi
+          if git grep -nE '^(<<<<<<<|>>>>>>>) ' -- . ':!*.patch'; then echo "Marqueurs de conflit à résoudre."; exit 1; fi

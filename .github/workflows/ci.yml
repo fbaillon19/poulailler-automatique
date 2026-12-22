@@ -1,0 +1,25 @@
+# La CI de ce projet : elle lui appartient, le modèle ne la met pas à jour.
+# Ce qui est commun à tous les projets est dans modele.yml.
+
+name: ci
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  coherence:
+    name: Cohérence de la documentation
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Barrière de cohérence
+        run: python3 tools/coherence.py
+      - name: Cas construits de la barrière
+        run: python3 -m unittest tools.test_coherence
+
+  # Chaque composant ajoute ici son travail (tests, construction), dans le
+  # brief qui le crée — contexte/METHODE.md §3.

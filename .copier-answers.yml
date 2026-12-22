@@ -1,0 +1,17 @@
+# Les réponses au modèle de projet. Ne jamais modifier ce fichier à la main :
+# copier update les relit pour calculer les mises à jour.
+_commit: v1.0.2
+_src_path: https://github.com/fbaillon19/model.git
+auteur: F. Baillon
+composants: ''
+critere: ''
+date_creation: '2025-09-03'
+description: Une porte de poulailler qui s'ouvre et se ferme seule, selon l'heure et la lumière, commandée par un Arduino Nano.
+github: prive
+hors_perimetre: ''
+licence: MIT
+magasin: documents photos
+modules: []
+nom: poulailler
+plan_magasin: true
+pour_qui: ''
