@@ -1,34 +1,97 @@
-# Workflow de développement
+# poulailler — ce qui n'entre jamais dans le dépôt.
+# Où vivent les binaires : le magasin, `Projets-Frederic/Poulailler` du
+# Google Drive — contexte/METHODE.md §2.
+
+# ==========================================
+# Secrets et configuration locale — contexte/METHODE.md §4
+# ==========================================
+*.secrets
+.env
+.env.*
+!.env.template
+.claude/settings.local.json
+
+# ==========================================
+# Système, éditeurs
+# ==========================================
+.DS_Store
+Thumbs.db
+.idea/
+*.swp
+*.swo
+*.bak
+*.old
+*~
+.obsidian/
+# la barrière est en Python, dans tout projet
+__pycache__/
+*.pyc
+
+# ==========================================
+# BINAIRES — hors du dépôt, au magasin
+# contexte/METHODE.md §2
+# ==========================================
+# Images matricielles
+*.png
+*.jpg
+*.jpeg
+*.heic
+*.gif
+*.bmp
+*.tif
+*.tiff
+*.webp
+*.ico
+*.psd
+*.xcf
+# SVG produits par un outil graphique : différences illisibles.
+# Un SVG produit par un script se déclare ici en exception : !chemin/fichier.svg
+*.svg
+# Documents
+*.pdf
+*.docx
+*.xlsx
+*.pptx
+*.odt
+*.ods
+# CAO, 3D, fabrication
+*.stl
+*.step
+*.stp
+*.3mf
+*.f3d
+*.f3z
+*.dwg
+*.dxf
+*.gbr
+*.gbrjob
+*.drl
+# Archives
+*.zip
+*.7z
+*.tar.gz
+*.rar
+# Média
+*.mp4
+*.mov
+*.mp3
+*.wav
+# Pointeurs Google Drive — les supprimer supprime le document en ligne
+*.gdoc
+*.gsheet
+*.gslides
+*.gdraw
+
+# ==========================================
+# Propre à ce projet — ajouter ici, sous cette ligne
+# ==========================================
+# Notes de travail de l'auteur
 Workflow.txt
-
-# Arduino IDE workspace
+# Arduino IDE : espace de travail, fichiers de compilation
 arduino_workspace/
-
-# VS Code settings (si vous l'utilisez occasionnellement)
 .vscode/
-
-# Arduino IDE cache files
 *.hex
 *.elf
 *.bin
-
-# OS generated files
-.DS_Store
-.DS_Store?
-._*
-.Spotlight-V100
-.Trashes
-ehthumbs.db
-Thumbs.db
-
-# Temporary files
-*.tmp
-*.bak
-*.swp
-*~
-
-# Logs
-*.log
-
-# Conception files
+# Pointeur Google Drawings, sous l'extension que lui donne ce projet
 *.gddraw
