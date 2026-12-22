@@ -9,8 +9,10 @@
 | **A4 (SDA)** | LCD I2C | SDA | I2C data bus |
 | **A5 (SCL)** | RTC DS3231 | SCL | I2C clock bus |
 | **A5 (SCL)** | LCD I2C | SCL | I2C clock bus |
-| **D3** | Red LED | Anode (+) | Power outage indicator |
-| **D5** | Button | Pin 1 | Multi-function button |
+| **D2** | KY-040 encoder | CLK | Rotation (interrupt) |
+| **D3** | Red LED | Anode (+) | Fault indicator |
+| **D4** | KY-040 encoder | DT | Rotation |
+| **D5** | KY-040 encoder | SW | Push button (`INPUT_PULLUP`) |
 | **D6** | L298N | IN2 | Motor control direction 2 |
 | **D7** | L298N | IN1 | Motor control direction 1 |
 | **D8** | TOP limit switch | NO (Normally Open) | Door open detection |
@@ -49,14 +51,18 @@ A4(SDA) →   SDA
 A5(SCL) →   SCL
 ```
 
-### 🔘 Multi-function Button
+### 🔘 KY-040 Rotary Encoder
 ```
-Arduino D5  ────┬──── Button ──── GND
-                │
-          10kΩ (Pull-up) OR use INPUT_PULLUP
-                │
-               +5V
+Arduino     KY-040
+─────────────────────
+5V      →   +
+GND     →   GND
+D2      →   CLK
+D4      →   DT
+D5      →   SW
 ```
+Recommended filtering: 100nF ceramic capacitor between CLK and GND, and
+another between DT and GND.
 
 ### 💡 Indicator LED
 ```
@@ -141,7 +147,7 @@ void setup() {
   Serial.begin(9600);
   pinMode(8, INPUT_PULLUP); // Top limit switch
   pinMode(9, INPUT_PULLUP); // Bottom limit switch
-  pinMode(5, INPUT_PULLUP); // Button
+  pinMode(5, INPUT_PULLUP); // Encoder push button (SW)
 }
 
 void loop() {
@@ -158,7 +164,7 @@ void loop() {
 ### 🏠 Recommended Layout
 - **Arduino + breadboard**: central mounting
 - **LCD**: front face of enclosure (visible)
-- **Button**: front face (accessible)
+- **Encoder**: front face (accessible)
 - **LED**: front face (visible)
 - **Connectors**: waterproof cable glands for external cables
 

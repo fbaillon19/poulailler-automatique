@@ -7,6 +7,18 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
 
 ---
 
+## [Non publié] — du 13 janvier au 9 février 2026
+
+Le programme se présente toujours comme la version 1.4.0.
+
+### 🐛 Corrigé
+- **Horloge déclarée figée à tort** : comparaison de la date complète, et non de l'heure (13 janvier)
+- **Capteur de lumière déclaré hors service la nuit** : un seul test par jour, à 13 h, confirmé une minute après (14 et 19 janvier)
+- **Fins de course déclarées incohérentes à tort** : vérification avant chaque mouvement, répétée après 3 s (9 février)
+- **Acquittement d'une erreur** : il relance le mode automatique (9 février)
+
+---
+
 ## [1.4.0] - 2026-01-07 ⭐ **VERSION PRODUCTION**
 
 ### 🎉 Ajouté - Retours terrain intégrés
@@ -184,22 +196,6 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
   - Liste composants
   - Guide montage mécanique
   - Schémas Fritzing
-
----
-
-## [Non publié] - En développement
-
-### 🚀 Prévu pour futures versions
-- [ ] Module WiFi ESP32 pour contrôle distant
-- [ ] Application mobile iOS/Android
-- [ ] Capteur de température DHT22
-- [ ] Historique EEPROM des ouvertures/fermetures
-- [ ] Mode manuel permanent (bypass automatique)
-- [ ] Calibration automatique seuil luminosité
-- [ ] Notification push en cas d'erreur
-- [ ] Alimentation solaire + batterie
-- [ ] Multi-langues (FR/EN)
-- [ ] Écran OLED au lieu de LCD
 
 ---
 

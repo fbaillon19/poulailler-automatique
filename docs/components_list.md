@@ -23,7 +23,7 @@
 |-----------|----------------|----------|-------|-------|
 | **LDR Photoresistor** | GL5528 or similar | 1 | $1 | "LDR photoresistor GL5528" |
 | **Limit Switch Sensors** | Micro-switch with lever | 2 | $3 | "Limit switch microswitch" |
-| **Push Button** | NO, 6x6mm or larger | 1 | $1 | "Push button switch" |
+| **KY-040 Rotary Encoder** | With push button | 1 | $2-3 | "KY-040 rotary encoder" |
 
 ## 🔧 **Passive Components**
 
@@ -31,11 +31,10 @@
 |-----------|-------|----------|-------|-------|
 | **Resistors** | 220Ω (LED) | 1 | - | 100 pcs kit ~$3 |
 | | 10kΩ (LDR divider) | 1 | - | |
-| | 10kΩ (button pull-up)* | 1 | - | *Optional if INPUT_PULLUP |
-| **Capacitors** | 100nF ceramic | 3 | - | Assortment kit ~$5 |
+| **Capacitors** | 100nF ceramic | 3 | - | Two of them filter the encoder (CLK, DT); assortment kit ~$5 |
 | | 10µF electrolytic | 1 | - | |
 | | 470µF electrolytic | 1 | - | |
-| **LED** | Red 5mm | 1 | $0.5 | Power outage indicator |
+| **LED** | Red 5mm | 1 | $0.5 | Fault indicator |
 
 ## 🔌 **Connectors and Wiring**
 

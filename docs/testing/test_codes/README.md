@@ -16,10 +16,9 @@ This directory contains individual test codes for each component of the automati
 | **RTC Module** | `test_rtc/test_rtc.ino` | 10 min | Time keeping & I2C communication |
 | **LCD Display** | `test_lcd/test_lcd.ino` | 5 min | I2C display functionality |
 | **Sensors** | `test_sensors/test_sensors.ino` | 10 min | Light sensor + limit switches |
-| **Button** | `test_button/test_button.ino` | 5 min | Short/long press detection |
 | **Status LED** | `test_led/test_led.ino` | 3 min | LED control & blinking |
 | **Motor Control** | `test_motor/test_motor.ino` | 10 min | L298N motor driver |
-| **Complete System** | `test_complete/test_complete.ino` | 15 min | Full integration test |
+| **Complete System** | `test_complete/test_complete.ino` | 15 min | Full integration test — outdated, see the [Testing Guide](../README.md) |
 
 ## 🚀 How to Use
 
@@ -52,10 +51,9 @@ docs/testing/test_codes/test_xxx/test_xxx.ino
 2. test_lcd        → Check I2C communication  
 3. test_rtc        → Validate time keeping
 4. test_sensors    → Test all input sensors
-5. test_button     → Verify user interface
-6. test_led        → Check status indicators
-7. test_motor      → Validate motor control (careful!)
-8. test_complete   → Full system integration
+5. test_led        → Check status indicators
+6. test_motor      → Validate motor control (careful!)
+7. test_complete   → Full system integration
 ```
 
 ## ⚠️ Safety Notes
@@ -122,7 +120,6 @@ Tester: ___________
 [ ] test_lcd        - Result: _______ Notes: _______  
 [ ] test_rtc        - Result: _______ Notes: _______
 [ ] test_sensors    - Result: _______ Notes: _______
-[ ] test_button     - Result: _______ Notes: _______
 [ ] test_led        - Result: _______ Notes: _______
 [ ] test_motor      - Result: _______ Notes: _______
 [ ] test_complete   - Result: _______ Notes: _______
@@ -136,7 +133,7 @@ Ready for Installation: Yes / No
 - **[Hardware Tests Guide](../hardware_tests.md)** - Detailed test procedures
 - **[Software Tests Guide](../software_tests.md)** - Integration testing
 - **[Troubleshooting Guide](../troubleshooting.md)** - Problem solutions
-- **[Main Project Documentation](../../README.md)** - Complete project info
+- **[Main Project Documentation](../../../README.md)** - Complete project info
 
 ## 🆘 Getting Help
 
@@ -144,7 +141,7 @@ If tests fail or you need assistance:
 
 1. **Check troubleshooting guide** first
 2. **Review wiring diagrams** in main documentation  
-3. **Open an issue** with test failure template
+3. **Open an issue** on GitHub
 4. **Include test results** and error messages
 
 ---

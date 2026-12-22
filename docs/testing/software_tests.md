@@ -9,7 +9,9 @@ These tests validate the **software behavior** of the complete system after hard
 ## 🖥️ Test 6 - Complete User Interface
 
 ### 🎯 Objective
-Validate LCD + button interface functionality and all setting modes.
+Validate LCD + encoder interface functionality and all setting modes. What each
+gesture and setting does is described in [utilisation.md](../utilisation.md)
+(in French).
 
 ### 🛠️ Required Materials
 - Complete assembled system
@@ -25,9 +27,9 @@ STEPS:
 3. Observe LCD display
 
 EXPECTED RESULTS:
-- Line 1: Time in HH:MM format
-- Line 2: Door state ("Door open" or "Door closed")
-- Smooth refresh every second
+- The door first closes, then opens (startup calibration)
+- Line 1: time (HH:MM) alternating with light ("Lum:") every 3 seconds
+- Line 2: door state ("Porte ouverte" or "Porte fermee")
 
 VALIDATION:
 ☐ Correct time display
@@ -36,94 +38,59 @@ VALIDATION:
 ☐ Well-formed characters
 ```
 
-#### 6.2 Button Test - Short Presses
+#### 6.2 Encoder Test - Short Press
 ```
 STEPS:
-1. Perform repeated short presses (<1s)
-2. Observe door state changes
-3. Verify display/movement consistency
+1. Wait until the LCD backlight turns off, then press briefly
+2. Press briefly again, several times, waiting for the door to stop
 
 EXPECTED RESULTS:
-- Short press → Open command if closed
-- Short press → Close command if open
-- LCD displays "Opening..." or "Closing..."
-- Motor starts in correct direction
+- First press → LCD lights up, the door does not move
+- Next presses → the door opens if closed, closes if open
+- LCD displays "Ouverture..." or "Fermeture..."
 
 VALIDATION:
 ☐ Reliable short press detection
 ☐ Open/close alternation
-☐ Display consistent with action
 ☐ No double triggering
 ```
 
-#### 6.3 Button Test - Long Press (Settings Mode)
+#### 6.3 Encoder Test - Settings
 ```
 STEPS:
-1. Hold button for 3+ seconds
-2. Release and observe settings mode entry
-3. Navigate through all modes with long presses
-
-MODE SEQUENCE:
-Normal → Hour Setting → Minute Setting → Threshold Setting → Opening Timeout → Closing Timeout → Normal
-
-VALIDATION FOR EACH MODE:
-☐ Mode entry by long press
-☐ Blinking of modifiable value
-☐ Modification by short press (+1)
-☐ Modification by double-click (-1) for threshold and timeouts
-☐ Automatic timeout after 10s inactivity
-```
-
-#### 6.4 Detailed Settings Test
-
-**Hour Setting Mode:**
-```
-STEPS:
-1. Enter hour setting mode
-2. Short presses to increment
-3. Verify 23h → 0h transition
-4. Exit by timeout or long press
+1. With the LCD lit, hold the button for 1.5 seconds
+2. Turn the encoder: the value changes by 1 per detent
+3. Press briefly to go to the next setting, through all ten
+4. Restart, and check that the new values are kept
+5. Change a value, wait 30 seconds, restart: the old value is back
 
 VALIDATION:
-☐ Hour blinking only
-☐ Correct incrementation
-☐ Midnight transition handling
-☐ Immediate save to RTC
+☐ Settings entered by the long press
+☐ Clockwise increases, counter-clockwise decreases
+☐ Limits respected for each setting
+☐ Values saved on leaving the last setting
+☐ Automatic exit after 30 seconds without action, LCD off
 ```
 
-**Light Threshold Setting Mode:**
+#### 6.4 Error Acknowledgement Test
 ```
-STEPS:
-1. Enter threshold setting mode
-2. Note current sensor value
-3. Test short presses (+5) and double-clicks (-5)
-4. Verify 0-1023 limits
+PREPARATION:
+1. Door stopped, motor disconnected from the mechanism
+2. Hold both limit switches closed, press briefly, wait 3 seconds
 
-VALIDATION:
-☐ Display threshold + current value
-☐ Modification in steps of 5
-☐ Limits respected
-☐ Immediate EEPROM save
-```
-
-**Timeout Settings Mode:**
-```
-STEPS:
-1. Test opening timeout (default 15s)
-2. Test closing timeout (default 30s)
-3. Verify 5-60 second limits
-4. Validate saving
+EXPECTED RESULTS:
+- LCD displays "ERR: CAPTEURS", LED blinks fast (200 ms)
+- The motor does not start
+- Release the switches, hold the button for 5 seconds: the error clears
 
 VALIDATION:
-☐ Current timeout display
-☐ ±1 second modification
-☐ Limits respected
-☐ EEPROM save
+☐ Error detected and displayed
+☐ Error cleared by the 5-second press
 ```
 
 ### ✅ Test 6 Validation Criteria
 - [ ] Stable and readable LCD display
-- [ ] Reliable button detection (short/long/double-click)
+- [ ] Reliable encoder detection (rotation, short/long/very long press)
 - [ ] Complete navigation through all modes
 - [ ] Persistent parameter saving
 - [ ] Functional settings exit timeout
@@ -145,7 +112,7 @@ Validate complete automatic system behavior in different scenarios.
 #### 7.1 Morning Automatic Opening Test
 ```
 PREPARATION:
-1. Set RTC to 06:58
+1. Set RTC to 06:58, opening time to 07:00
 2. Ensure door is closed
 3. Monitor LCD and motor
 
@@ -155,21 +122,21 @@ SEQUENCE:
 EXPECTED RESULTS:
 - 06:59: Nothing, door stays closed
 - 07:00 exactly: Automatic opening starts
-- LCD displays "Opening..."
+- LCD displays "Ouverture..."
 - Motor runs until TOP limit switch
 
 VALIDATION:
 ☐ Precise 7:00 AM trigger
 ☐ Complete automatic opening
 ☐ Stop at top limit switch
-☐ Final LCD "Door open"
+☐ Final LCD "Porte ouverte"
 ☐ No re-trigger at 7:01
 ```
 
 #### 7.2 Light-Triggered Closing with Delay Test
 ```
 PREPARATION:
-1. Door open, time > 7:00 AM
+1. Door open, time later than the minimum closing time (16:00 by default)
 2. Ambient light > configured threshold
 3. Prepare sensor shading
 
@@ -181,9 +148,9 @@ SEQUENCE:
 5. Shade again and wait for delay completion
 
 EXPECTED RESULTS:
-- Shading → LCD "Closes in 10min"
+- Shading → LCD "Ferme dans 10mn"
 - Minute-by-minute countdown
-- Re-illumination → Cancellation "Door open"
+- Re-illumination → Cancellation "Porte ouverte"
 - Final shading → Closing after 10 minutes
 
 VALIDATION:
@@ -197,7 +164,7 @@ VALIDATION:
 #### 7.3 Forced Night Closing Test
 ```
 PREPARATION:
-1. Set RTC to 22:58
+1. Set RTC to 22:58, maximum closing time to 23:00
 2. Door open, high luminosity
 3. Monitor 23:00 transition
 
@@ -235,7 +202,7 @@ CLOSING TEST:
 
 EXPECTED RESULTS:
 - Motor stops after configured timeout
-- LCD displays "OBSTACLE ERROR"
+- LCD displays "ERR OBSTACLE"
 - Short press allows retry
 - System remains stable
 
@@ -268,14 +235,14 @@ EXPECTED RESULTS:
 VALIDATION:
 ☐ Blinking LED activated
 ☐ System remains operational
-☐ Ability to reconfigure time
+☐ Time can be set again with the test_rtc sketch
 ☐ No loss of other EEPROM parameters
 ```
 
 #### 7.6 EEPROM Parameter Persistence Test
 ```
 PREPARATION:
-1. Modify all parameters (threshold, timeouts)
+1. Modify all ten settings, up to the last one (saving happens on leaving it)
 2. Note configured values
 3. Disconnect/reconnect power
 
@@ -361,7 +328,7 @@ VALIDATION:
 | Functionality | Status | Notes |
 |---------------|--------|-------|
 | LCD Interface | ☐ OK ☐ FAIL | |
-| Multi-function Button | ☐ OK ☐ FAIL | |
+| Encoder | ☐ OK ☐ FAIL | |
 | Complete Settings | ☐ OK ☐ FAIL | |
 | 7:00 AM Opening | ☐ OK ☐ FAIL | |
 | Light Closing | ☐ OK ☐ FAIL | |
@@ -376,7 +343,7 @@ VALIDATION:
 
 **Test 6 failed**:
 - LCD Interface: Check I2C address, contrast, power supply
-- Button: Check debouncing, pull-up resistor, solder joints
+- Encoder: Check CLK/DT/SW wiring, filtering capacitors, solder joints
 - Settings: Debug code with Serial.print(), check EEPROM
 
 **Test 7 failed**:
@@ -408,22 +375,10 @@ void dumpParameters() {
 
 **If tests successful but improvements possible:**
 
-1. **Delay adjustment**: If 10 minutes too long/short for your usage
+1. **Delay adjustment**: 10 to 30 minutes, in the settings
 2. **Light calibration**: Fine-tune according to actual sensor exposure
 3. **Motor timeouts**: Adapt to final mechanics (height, load)
-4. **Schedule**: Modify 7h/23h according to season and latitude
-
-**Code for seasonal adjustments**:
-```cpp
-// Example schedule adaptation (integrate if desired)
-int getOpeningHour(int month) {
-  // Later opening in winter
-  if (month >= 11 || month <= 2) return 8;  // Nov-Feb: 8 AM
-  if (month >= 3 && month <= 4) return 7;   // Mar-Apr: 7 AM
-  if (month >= 5 && month <= 8) return 6;   // May-Aug: 6 AM
-  return 7; // Sep-Oct: 7 AM
-}
-```
+4. **Schedule**: Adjust opening and closing times to the season, in the settings
 
 ---
 

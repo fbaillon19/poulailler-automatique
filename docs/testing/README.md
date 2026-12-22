@@ -24,11 +24,15 @@ test_codes/
 ├── test_rtc/test_rtc.ino               - RTC DS3231 time keeping
 ├── test_lcd/test_lcd.ino               - LCD I2C display
 ├── test_sensors/test_sensors.ino       - Light sensor + limit switches
-├── test_button/test_button.ino         - Multi-function button
 ├── test_led/test_led.ino               - Status LED blinking
 ├── test_motor/test_motor.ino           - L298N motor control
-└── test_complete/test_complete.ino     - Full system integration
+└── test_complete/test_complete.ino     - Full system integration (outdated, see below)
 ```
+
+> ⚠️ `test_complete` was written for the former push button: its interface part
+> does not match the KY-040 encoder. It also stores its light threshold at the
+> EEPROM address where the main program keeps the opening hour: check all the
+> settings after running it. There is no sketch for the encoder alone.
 
 ### **How to use with Arduino IDE:**
 1. **File → Open** → Navigate to `docs/testing/test_codes/test_xxx/test_xxx.ino`
@@ -50,7 +54,7 @@ test_codes/
 ```bash
 1. Test light sensor variations
 2. Verify limit switches detection
-3. Test button short/long press
+3. Test encoder rotation and presses, with the main program
 4. Check LED blinking pattern
 ```
 
@@ -73,22 +77,22 @@ Track your testing progress:
 - [ ] **LCD Display** - Text display and I2C communication
 - [ ] **Light Sensor** - Analog readings with light variations
 - [ ] **Limit Switches** - Digital state changes when activated
-- [ ] **User Button** - Short press and long press detection
+- [ ] **Encoder** - Rotation, short, long and very long press
 - [ ] **Status LED** - Controlled blinking pattern
 - [ ] **Motor Control** - Both directions via L298N
 
 ### **Software Validation**
 - [ ] **User Interface** - LCD menu navigation
 - [ ] **Settings Storage** - EEPROM save/load functionality
-- [ ] **Time Logic** - 7 AM opening, 11 PM closing
-- [ ] **Light Logic** - Closing with 10-minute delay
+- [ ] **Time Logic** - Opening, minimum and maximum closing times
+- [ ] **Light Logic** - Closing after the configured delay
 - [ ] **Safety Logic** - Obstacle detection and timeout
-- [ ] **Manual Override** - Button door control
+- [ ] **Manual Override** - Door control with the encoder button
 
 ### **Integration Validation**
 - [ ] **Complete Cycle** - Automatic opening and closing
 - [ ] **Safety Systems** - All timeout and error detection
-- [ ] **User Experience** - Settings adjustment via button/LCD
+- [ ] **User Experience** - Settings adjustment via encoder/LCD
 - [ ] **Reliability** - 24-hour continuous operation test
 
 ## 🚨 Safety Reminders
@@ -114,7 +118,7 @@ If you encounter issues during testing:
 
 1. **Check [Troubleshooting Guide](troubleshooting.md)** for common solutions
 2. **Review wiring diagrams** in the main documentation
-3. **Open an issue** using our [test failure template](../../.github/ISSUE_TEMPLATE/test_failure.md)
+3. **Open an issue** on GitHub
 4. **Join discussions** in the project's GitHub discussions
 
 ## 🏆 Success Criteria

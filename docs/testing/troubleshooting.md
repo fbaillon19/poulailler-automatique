@@ -90,7 +90,7 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 
 **Solutions:**
 - 🟡 **Low RTC battery** → Replace CR2032 battery
-- 🟡 **Time never set** → Use settings mode or uncomment rtc.adjust()
+- 🟡 **Time never set** → Upload the test_rtc sketch, then the main program again (the settings do not include the clock)
 - 🟢 **Normal drift** → Recalibrate periodically
 
 ### 🌙 Light-triggered Closing Not Working
@@ -108,7 +108,8 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
    □ Configured threshold: _____
 
 2. Condition checks
-   □ Time > 7:00 AM: □ OK
+   □ Time later than the minimum closing time: □ OK
+   □ No error or alert displayed (they suspend automatic closing): □ OK
    □ Door actually open: □ OK
    □ Sensor clean and accessible: □ OK
 ```
@@ -119,30 +120,29 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 - 🟡 **Poorly positioned sensor** → Orient towards sky, shelter from rain
 - 🟢 **Parasitic artificial lighting** → Move or mask light sources
 
-### 🔘 Button Unresponsive or Hypersensitive
+### 🔘 Encoder Unresponsive or Erratic
 
 **Symptoms:**
-- Presses ignored
-- Multiple triggers
-- Cannot enter settings mode
+- Presses ignored, or multiple triggers
+- Values jump or change in the wrong direction
+- Cannot enter settings
 
 **Diagnosis:**
 ```
-1. Button electrical test
-   □ Button resistance at rest: _____ kΩ (expected >10k)
-   □ Button resistance pressed: _____ kΩ (expected <1k)
-   □ Bouncing visible in Serial: □ Yes □ No
+1. Electrical test
+   □ SW (D5) at rest: □ HIGH □ LOW — pressed: □ HIGH □ LOW
+   □ CLK (D2) and DT (D4) change when turning: □ Yes □ No
 
-2. Software test
-   □ digitalRead(5) at rest: □ HIGH □ LOW
-   □ digitalRead(5) pressed: □ HIGH □ LOW
+2. Serial monitor (9600 baud)
+   □ "Rotation: CW" / "CCW" matches the direction: □ Yes □ No
+   □ "Bouton: CLICK" on each short press: □ Yes □ No
 ```
 
 **Solutions:**
-- 🟡 **Faulty button** → Replace push button
-- 🟡 **Excessive bouncing** → Add 100nF capacitor in parallel
-- 🟡 **Missing pull-up** → Check INPUT_PULLUP in code
-- 🟢 **Timing sensitivity** → Adjust debounce constants in code
+- 🟡 **LCD off** → The first press only lights the LCD
+- 🟡 **Reversed direction** → Swap CLK and DT
+- 🟡 **Jumps, bouncing** → Add the 100nF filtering capacitors
+- 🟡 **Faulty encoder** → Replace the module
 
 ### 🛑 Limit Switches Don't Stop Motor
 
@@ -185,19 +185,19 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 **Diagnosis:**
 ```
 1. Mode navigation test
-   □ Long press enters mode: □ OK
+   □ 1.5 s press enters settings: □ OK
    □ Navigation between modes: □ OK
    □ Values display: □ OK
 
 2. Save test
-   □ Modify a parameter
+   □ Modify a parameter, then go through all settings to the last one
    □ Restart Arduino
    □ Check if value preserved: □ Yes □ No
 ```
 
 **Solutions:**
 - 🟡 **EEPROM failure** → Very rare, test with another Arduino
-- 🟡 **Code compilation** → Check that saveXXX() functions are called
+- 🟡 **Left before the last setting** → Values are saved only on leaving the last one
 - 🟢 **Timeout timing** → Increase TIMEOUT_REGLAGE if too short
 
 ### 🎛️ Inappropriate Motor Timeouts
@@ -256,7 +256,7 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 ### 🔄 Slow or Lagging Interface
 
 **Symptoms:**
-- Significant delay between button press and reaction
+- Significant delay between encoder action and reaction
 - LCD refreshes slowly
 - System seems to "lag"
 
@@ -273,7 +273,6 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 ```
 
 **Solutions:**
-- 🟡 **Excessive delays** → Reduce delay(50) to delay(10) if stable
 - 🟡 **I2C too slow** → Check short wires, no parasitic resistances
 - 🟢 **Code optimization** → Avoid heavy operations in loop()
 
@@ -322,7 +321,7 @@ void completeDebug() {
   Serial.print("Light sensor: "); Serial.println(analogRead(CAPTEUR_LUMIERE));
   
   // Digital sensor status
-  Serial.print("Button (D5): "); Serial.println(digitalRead(BOUTON_PIN));
+  Serial.print("Encoder button (D5): "); Serial.println(digitalRead(5));
   Serial.print("Top LS (D8): "); Serial.println(digitalRead(FIN_COURSE_HAUT));
   Serial.print("Bottom LS (D9): "); Serial.println(digitalRead(FIN_COURSE_BAS));
   
@@ -349,12 +348,9 @@ void completeDebug() {
 ### 🔧 Complete Reset Procedure
 
 ```cpp
-// Reset EEPROM to default values
+// Reset the whole EEPROM: the program then falls back to its default values
 void resetEEPROM() {
-  EEPROM.write(SEUIL_EEPROM_ADDR, SEUIL_DEFAULT & 0xFF);
-  EEPROM.write(SEUIL_EEPROM_ADDR + 1, (SEUIL_DEFAULT >> 8) & 0xFF);
-  EEPROM.write(TIMEOUT_OUVERTURE_ADDR, TIMEOUT_OUVERTURE_DEFAULT);
-  EEPROM.write(TIMEOUT_FERMETURE_ADDR, TIMEOUT_FERMETURE_DEFAULT);
+  for (int i = 0; i <= TIMEOUT_FERMETURE_ADDR; i++) EEPROM.write(i, 0xFF);
   Serial.println("EEPROM reset to default values");
 }
 ```
