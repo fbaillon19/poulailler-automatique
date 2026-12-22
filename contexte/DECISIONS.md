@@ -25,6 +25,73 @@
 
 ---
 
+## 2026-12-23 — Horloge non fiable au démarrage : la porte reste fermée
+
+**Contexte** — Si l'horloge a perdu l'heure, le programme ne sait pas s'il fait
+nuit. Au retour du courant, la porte s'ouvrait et pouvait le rester.
+
+**Choix** — Elle se ferme et le reste, quelle que soit l'heure.
+
+**Raison** — Le critère de l'[intention](INTENTION.md). On accepte qu'une coupure
+en journée, pile morte, enferme les poules jusqu'au passage de l'auteur.
+
+**Détail** — brief 0001.
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-23 — Une alerte ne suspend plus la porte
+
+**Contexte** — Une alerte de tension ou de lumière arrêtait toute l'automatique :
+la porte restait ouverte la nuit.
+
+**Choix** — La porte continue, sans se fier au capteur en cause. Tension : rien
+ne change. Lumière : la fermeture se fait à l'heure maximum seulement. Les
+erreurs ne sont pas concernées.
+
+**Raison** — [INTENTION](INTENTION.md) : une panne ne laisse pas les poules
+dehors. « Fermer et ne plus ouvrir » est écarté.
+
+**Détail** — brief 0001.
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-23 — Après une coupure nocturne, la porte reste fermée
+
+**Contexte** — Au retour du courant, la porte se fermait puis s'ouvrait à toute
+heure ; après minuit, elle restait ouverte jusqu'au soir.
+
+**Choix** — Pendant les heures de nuit ([glossaire](GLOSSAIRE.md)), elle se
+ferme et le reste.
+
+**Raison** — Le critère de l'intention. On accepte que la fin de course haute ne
+soit vérifiée qu'à l'ouverture du matin.
+
+**Détail** — brief 0001.
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-23 — L'intention est confirmée
+
+**Contexte** — [INTENTION](INTENTION.md) était une proposition de Cowork.
+
+**Choix** — L'auteur confirme le critère et les points de réussite, et dit ce que
+le projet n'est pas.
+
+**Raison** — Les arbitrages ont besoin d'une référence. Les idées d'évolution que
+ces limites excluent quittent [REPRISE](REPRISE.md).
+
+**Détail** — —
+
+**Statut** — Actif.
+
+---
+
 ## 2026-12-22 — Les images quittent le dépôt
 
 **Contexte** — Quatre photos et deux schémas étaient suivis par Git, et le README
