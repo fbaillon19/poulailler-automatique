@@ -6,5 +6,5 @@
 
 | Sous-dossier | Ce qu'il garde | Partagé avec |
 |---|---|---|
-| `documents/` | le schéma de câblage : `schema-cablage-encodeur.jpg`, en vigueur, et `schema-cablage-bouton-perime.jpg`, d'avant l'encodeur. Le dessin d'origine, un Google Drawings, est à y déplacer depuis l'ancien dossier | *à préciser* |
+| `documents/` | le schéma de câblage : `schema-cablage-encodeur.jpg`, en vigueur, et `schema-cablage-bouton-perime.jpg`, d'avant l'encodeur. Le dessin d'origine, un Google Drawings : `Poulailler schema.gddraw` | *à préciser* |
 | `photos/` | l'installation : la porte, l'intérieur du boîtier nu et monté, l'intérieur du couvercle | *à préciser* |
