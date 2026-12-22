@@ -1,0 +1,90 @@
+# Se servir de la porte
+
+> Ce que fait la porte, comment la régler, ce que disent l'écran et la LED.
+> Écrit d'après le code de la version 1.4.0 et de ses corrections ultérieures
+> ([CHANGELOG](../CHANGELOG.md)). Les défauts connus sont dans
+> [REPRISE](../contexte/REPRISE.md).
+
+## Ce que la porte fait seule
+
+- **Ouverture** à l'heure réglée.
+- **Fermeture à la nuit** : quand la lumière reste sous le seuil pendant toute
+  la temporisation, et jamais avant l'heure minimum de fermeture. Si la lumière
+  revient, la temporisation est annulée.
+- **Fermeture de secours** à l'heure maximum, quelle que soit la lumière.
+- **Obstacle** : si la fin de course n'est pas atteinte dans le délai réglé, le
+  moteur s'arrête et l'écran affiche `ERR OBSTACLE`.
+
+## Au démarrage
+
+⚠️ À chaque mise sous tension, la porte se ferme complètement puis s'ouvre
+complètement, quelle que soit l'heure, pour vérifier les deux fins de course.
+
+## L'encodeur
+
+| Geste | Écran allumé | Écran éteint |
+|---|---|---|
+| Appui bref | ouvre ou ferme la porte ; après un obstacle, réessaie | rallume l'écran |
+| Appui de 1,5 s | entre dans les réglages ; après un obstacle, efface l'erreur | rallume l'écran |
+| Appui de 5 s | acquitte l'erreur ou l'alerte, et relance le mode automatique | de même |
+| Rotation | change la valeur, dans un réglage seulement | — |
+
+L'appui de 5 s passe par 1,5 s : écran allumé, il ouvre aussi les réglages. Ils
+se referment seuls au bout de 30 s.
+
+L'écran s'éteint après 30 s sans action.
+
+## Les réglages
+
+Un appui bref passe au suivant. ⚠️ **Les valeurs ne sont enregistrées qu'à la
+sortie du dernier réglage.** Après 30 s sans action, on sort sans
+enregistrer : les valeurs changées servent jusqu'à la prochaine coupure de
+courant, puis sont perdues.
+
+| # | Réglage | À l'écran | Plage | Par défaut |
+|---|---|---|---|---|
+| 1, 2 | Heure et minute d'ouverture | `Ouv:` | 6 h à 9 h | 7 h 00 |
+| 3, 4 | Heure et minute minimum de fermeture | `MinF:` | 15 h à 17 h | 16 h 00 |
+| 5, 6 | Heure et minute maximum de fermeture | `MaxF:` | 0 h à 23 h | 23 h 00 |
+| 7 | Seuil de lumière | `Seuil:` | 0 à 1023 | 100 |
+| 8 | Temporisation de fermeture | `Tempo:` | 10 à 30 min | 10 min |
+| 9 | Délai maximal d'ouverture | `T.ouv:` | 5 à 60 s | 15 s |
+| 10 | Délai maximal de fermeture | `T.fer:` | 5 à 60 s | 30 s |
+
+- **Heure minimum de fermeture** : sans elle, la porte se refermerait juste
+  après l'ouverture, les matins d'hiver où il fait encore nuit.
+- **Seuil** : comparer avec la lumière affichée (`Lum:`) à la tombée du jour.
+  Sur l'installation de l'auteur, il est à 30.
+- **Temporisation** : l'allonger si les passages nuageux sont fréquents.
+
+**L'heure de l'horloge ne se règle pas avec l'encodeur.** Il faut téléverser le
+croquis d'essai
+[test_rtc](testing/test_codes/test_rtc/test_rtc.ino), puis de nouveau le
+programme.
+
+## L'écran
+
+La première ligne alterne l'heure et la lumière mesurée (`Lum:`) toutes les
+3 s. La seconde donne l'état de la porte, ou `Ferme dans … mn` pendant la
+temporisation.
+
+| Message | Sens | Que faire |
+|---|---|---|
+| `ERR: CAPTEURS` / `2 actifs! 5s=OK` | les deux fins de course sont actives en même temps | vérifier les fins de course |
+| `ERR: CAPTEUR` / `Fin course HS` | une fin de course n'a pas répondu au démarrage | vérifier la fin de course et la course de la porte |
+| `ERR: HORLOGE` / `Heure aberrante` | l'année lue est hors de 2025-2030 | régler l'horloge, changer sa pile |
+| `ERR: HORLOGE` / `RTC fige` | l'horloge n'avance plus | vérifier le module d'horloge |
+| `ALERTE LUMIERE` / `Val extreme` | lumière nulle à 13 h, confirmée une minute après | vérifier le capteur ; l'alerte s'efface à 13 h le lendemain s'il répond |
+| `ALERTE TENSION` / `Batterie faible` | moins de 4,5 V sur l'Arduino | vérifier l'alimentation |
+| `ERR OBSTACLE` | délai dépassé pendant un mouvement | dégager la porte, puis appui bref |
+
+⚠️ **Les erreurs et les alertes suspendent toutes l'ouverture et la fermeture
+automatiques**, jusqu'à l'appui de 5 s.
+
+## La LED
+
+| Clignotement | Sens |
+|---|---|
+| rapide (0,2 s) | erreur : `ERR: CAPTEURS`, `ERR: CAPTEUR`, `ERR: HORLOGE` |
+| moyen (0,5 s) | l'horloge a perdu son alimentation : pile à changer |
+| lent (1 s) | alerte : lumière ou tension |
