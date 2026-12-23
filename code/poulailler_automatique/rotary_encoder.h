@@ -52,7 +52,8 @@ enum EtatPorte : uint8_t {
   ARRET = 0,
   OUVERTURE = 1,
   FERMETURE = 2,
-  ERREUR_OBSTACLE = 3
+  ERREUR_OBSTACLE = 3,
+  REMONTEE = 4       // reprise de la corde avant une fermeture
 };
 
 // Variables globales externes / External global variables
@@ -66,6 +67,7 @@ extern unsigned long debutModeReglage;
 
 extern EtatPorte etatActuel;
 extern bool porteOuverte;
+extern bool dernierMouvementFermeture;
 
 extern int seuilLumiere;
 extern int timeoutOuverture;

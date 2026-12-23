@@ -25,5 +25,13 @@ void leverErreurFinDeCourse();
 void surveillerPosition();
 void relireBas();
 void gererNuitSansHorloge();
+bool porteEnMouvement();
+void suivreOuvertureDue(DateTime maintenant);
+void noterDepart();
+void lancerDescente();
+void arreterSurObstacle();
+void abandonnerFermeture();
+bool porteRemonte();
+void gererRemontee();
 
 #include "../poulailler_automatique/poulailler_automatique.ino"

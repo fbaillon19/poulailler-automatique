@@ -235,18 +235,18 @@ static void onEncoderButtonClick() {
   
   // En mode normal : ouvrir/fermer porte
   if (modeActuel == MODE_NORMAL) {
-    if (etatActuel == ERREUR_OBSTACLE) {
+    if (erreurFinDeCourse() && finDeCourseBasseActive()) {
+      // De quoi libérer les poules sur place
+      Serial.println(F("  → Ouverture manuelle (capteur BAS actif)"));
+      ouvrirPorte();
+    } else if (etatActuel == ERREUR_OBSTACLE) {
+      // Dans le sens du dernier mouvement
       Serial.println(F("  → Réessai après obstacle"));
-      etatActuel = ARRET;
-      if (porteOuverte) {
+      if (dernierMouvementFermeture) {
         fermerPorte();
       } else {
         ouvrirPorte();
       }
-    } else if (erreurFinDeCourse() && finDeCourseBasseActive()) {
-      // De quoi libérer les poules sur place
-      Serial.println(F("  → Ouverture manuelle (capteur BAS actif)"));
-      ouvrirPorte();
     } else if (porteOuverte) {
       Serial.println(F("  → Fermeture manuelle"));
       fermerPorte();

@@ -443,9 +443,9 @@ void a5() {
 
 void a6() {
   demarrerBloquee(12);
-  tournerDepuis(acquitter(), 35000);
-  verifie(sim::msMoteur >= 30000 && sim::msMoteur <= 30100,
-          "moteur en marche 30 s (constaté " + std::to_string(sim::msMoteur) + " ms)");
+  tournerDepuis(acquitter(), 80000);
+  verifie(sim::msMoteur >= 75000 && sim::msMoteur <= 75100,
+          "moteur en marche 75 s, remontée comprise (constaté " + std::to_string(sim::msMoteur) + " ms)");
   verifie(erreurActuelle == FIN_COURSE_HS, "ERREUR_CAPTEUR_FIN_COURSE_HS");
   verifie(!sim::moteurEnMarche(), "moteur arrêté");
   verifie(!modeAutomatiqueActif, "modeAutomatiqueActif faux");
@@ -847,6 +847,16 @@ void basseColleeEnErreur() {
   attendreErreur(FIN_COURSE_HS, 40000);
 }
 
+// Appui bref pour fermer, la porte butant à 60 % de sa course.
+void fermetureBloquee() {
+  tourner(10000);
+  sim::obstacleCm = 30;
+  allumerEcran();
+  appuiBref();
+  tourner(15000);
+  verifie(etatActuel == ERREUR_OBSTACLE, "obstacle");
+}
+
 void p1() {
   demarrerAuteur(12, 0);
   jusqua(14, 0);
@@ -941,6 +951,59 @@ void p7() {
   attendreErreur(CAPTEURS_INCOHERENTS, 40000);
 }
 
+void p8_tombee() {
+  demarrerAuteur(12, 0);
+  fermetureBloquee();
+  sim::obstacleCm = 0;
+  tourner(60000);
+  aucunCode();
+  allumerEcran();
+  appuiBref();
+  tourner(30000);
+  estFermee("après l'appui bref");
+  aucunCode();
+}
+
+void p8_collee() {
+  demarrerAuteur(12, 0);
+  fermetureBloquee();
+  sim::basColle = true;
+  allumerEcran();
+  appuiBref();
+  tourner(40000);
+  finDeCourseEnErreur();
+  verifie(porteOuverte, "porteOuverte vrai");
+}
+
+void obstacleDeNuit() {
+  demarrerAuteur(12, 0);
+  jusqua(22, 58);
+  sim::obstacleCm = 30;
+  jusqua(23, 1);
+  verifie(etatActuel == ERREUR_OBSTACLE, "obstacle à 23 h");
+  sim::obstacleCm = 0;
+}
+
+void p8_nuit() {
+  obstacleDeNuit();
+  tourner(1000);
+  sim::hauteurMaxCm = 0;
+  minutes(12);
+  verifie(sim::hauteurMaxCm <= 0.2 * sim::HAUT_CM,
+          "pas ouverte de plus de 20 % (vu " + std::to_string(sim::hauteurMaxCm) + " cm)");
+  estFermee("12 min après");
+  aucunCode();
+}
+
+void p8_nuit_collee() {
+  obstacleDeNuit();
+  tourner(1000);
+  sim::basColle = true;
+  minutes(12);
+  finDeCourseEnErreur();
+  verifie(enBas(), "porte en bas à la fin");
+}
+
 void p9() {
   demarrerAuteur(12, 0);
   sim::changerAnnee(2000);
@@ -981,6 +1044,64 @@ void p11() {
   sim::lumiere = BASSE;
   minutes(12);
   estFermee("12 min après la lumière basse");
+}
+
+// Les essais de fermeture : le moteur arrêté moins de 5 s ne les sépare pas.
+struct Essais {
+  int nombre = 0;
+  unsigned long plusCourtEcart = ~0UL;
+  unsigned long fin = 0;
+  bool marche = false;
+  void suivre() {
+    const bool m = sim::moteurEnMarche();
+    if (m && !marche && (nombre == 0 || millis() - fin > 5000)) {
+      if (nombre > 0 && millis() - fin < plusCourtEcart) plusCourtEcart = millis() - fin;
+      ++nombre;
+    }
+    if (!m && marche) fin = millis();
+    marche = m;
+  }
+};
+
+void sansMontee() {
+  verifie(sim::msMonteeEnDescente == 0,
+          "jamais de montée pendant une descente (vu " + std::to_string(sim::msMonteeEnDescente) +
+              " ms)");
+}
+
+void obstacleToutLaNuit(int lumiere) {
+  demarrerAuteur(12, 0);
+  jusqua(22, 58);
+  sim::obstacleCm = 30;
+  sim::lumiere = lumiere;
+  Essais essais;
+  const unsigned long fin = millis() + 2 * 3600000UL;
+  while (millis() < fin) {
+    loop();
+    essais.suivre();
+  }
+  verifie(essais.nombre >= 9 && essais.nombre <= 13,
+          "9 à 13 essais en 2 h (vu " + std::to_string(essais.nombre) + ")");
+  verifie(essais.plusCourtEcart >= 590000,
+          "590 s entre deux essais (vu " + std::to_string(essais.plusCourtEcart / 1000) + " s)");
+  sansMontee();
+  sim::obstacleCm = 0;
+  minutes(12);
+  estFermee("moins de 12 min après le déblocage");
+}
+
+void p12_clair() { obstacleToutLaNuit(800); }
+void p12_sombre() { obstacleToutLaNuit(BASSE); }
+
+void p13() {
+  demarrerAuteur(12, 0);
+  jusqua(22, 58);
+  sim::obstacleCm = 30;
+  jusqua(6, 59);
+  sim::obstacleCm = 0;
+  jusqua(7, 3);
+  estOuverte("à 7 h 03");
+  aucunCode();
 }
 
 void p14() {
@@ -1044,6 +1165,75 @@ void p17_horloge_puis_capteur() {
   gardeLaPlace();
 }
 
+void p18() {
+  demarrerAuteur(12, 0);
+  jusqua(22, 58);
+  sim::obstacleCm = 30;
+  jusqua(23, 1);
+  verifie(etatActuel == ERREUR_OBSTACLE, "obstacle à 23 h");
+  allumerEcran();
+  appuyer(1600);
+  sim::obstacleCm = 0;
+  minutes(12);
+  estFermee("moins de 12 min après");
+  aucunCode();
+}
+
+void p19() {
+  demarrerAuteur(0, 55, 0);
+  jusqua(1, 0);
+  allumerEcran();
+  appuiBref();
+  minutes(9);
+  estOuverte("9 min après");
+  minutes(2);
+  estFermee("11 min après");
+}
+
+void p20() {
+  demarrerAuteur(12, 0);
+  jusqua(16, 0);
+  sim::obstacleCm = 30;
+  sim::lumiere = BASSE;
+  jusqua(22, 0);
+  sansMontee();
+}
+
+void p21() {
+  demarrerAuteur(12, 0, 25, 30);
+  jusqua(22, 58);
+  sim::obstacleCm = 30;
+  jusqua(3, 0);
+  sim::obstacleCm = 0;
+  minutes(13);
+  estFermee("13 min après le déblocage");
+}
+
+// La porte est ouverte à la main 604 s avant l'instant voulu pour l'essai.
+void essaiACheval(int avant) {
+  demarrerAuteur(6, 30, 0);
+  const int clic = 7 * 3600 - avant - 604;
+  jusqua(clic / 3600, clic / 60 % 60, -1, clic % 60);
+  allumerEcran();
+  appuiBref();
+  tourner(10000);
+  sim::obstacleCm = 30;
+  jusqua(6, 59, -1, 59 - avant > 0 ? 59 - avant : 0);
+  sim::msMoteur = 0;
+  jusqua(7, 0);
+  verifie(sim::msMoteur > 0, "un essai lancé avant 7 h");
+  jusqua(7, 0, -1, 30);
+  sim::obstacleCm = 0;
+  jusqua(7, 4);
+  estOuverte("à 7 h 04");
+  aucunCode();
+}
+
+void p22_5() { essaiACheval(5); }
+void p22_20() { essaiACheval(20); }
+void p22_40() { essaiACheval(40); }
+void p22_58() { essaiACheval(58); }
+
 void p23() {
   demarrerAuteur(12, 0);
   tourner(10000);
@@ -1076,6 +1266,15 @@ void p25() {
   sim::lumiere = BASSE;
   jusqua(17, 0);
   estFermee("le soir");
+}
+
+void p26() {
+  demarrerAuteur(12, 0);
+  jusqua(22, 55);
+  sim::lumiere = BASSE;
+  jusqua(23, 31);
+  estFermee("à 23 h 31");
+  eteint();
 }
 
 struct Cas {
@@ -1147,17 +1346,33 @@ const Cas CAS[] = {
   {"P5", "acquittement, basse décollée", p5_decollee},
   {"P6", "une poule sur la basse", p6},
   {"P7", "haute collée, porte fermée", p7},
+  {"P8", "porte tombée après un obstacle", p8_tombee},
+  {"P8", "obstacle puis basse collée", p8_collee},
+  {"P8", "porte tombée la nuit", p8_nuit},
+  {"P8", "porte tombée la nuit, basse collée", p8_nuit_collee},
   {"P9", "année 2000 : la lumière ferme", p9},
   {"P10", "horloge figée : la lumière ferme", p10},
   {"P11", "horloge absente au démarrage", p11},
+  {"P12", "obstacle de nuit, lumière à 800", p12_clair},
+  {"P12", "obstacle de nuit, lumière basse", p12_sombre},
+  {"P13", "obstacle jusqu'au matin", p13},
   {"P14", "basse collée pendant une alerte", p14},
   {"P15", "ouverture bloquée le matin", p15},
   {"P16", "haute muette", p16},
   {"P17", "fin de course puis horloge", p17_capteur_puis_horloge},
   {"P17", "horloge puis fin de course", p17_horloge_puis_capteur},
+  {"P18", "obstacle de nuit, appui de 1,5 s", p18},
+  {"P19", "ouverte à la main la nuit", p19},
+  {"P20", "obstacle le soir, essais à la lumière", p20},
+  {"P21", "délai de fermeture de 30 s", p21},
+  {"P22", "essai 5 s avant l'ouverture", p22_5},
+  {"P22", "essai 20 s avant l'ouverture", p22_20},
+  {"P22", "essai 40 s avant l'ouverture", p22_40},
+  {"P22", "essai 58 s avant l'ouverture", p22_58},
   {"P23", "basse active 0,3 s pendant la descente", p23},
   {"P24", "appui bref, basse collée", p24},
   {"P25", "haute collée, porte ouverte", p25},
+  {"P26", "temporisation à cheval sur 23 h", p26},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 
