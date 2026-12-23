@@ -202,3 +202,17 @@ Aucun de ces points n'a été corrigé ; tous sont lus dans le code, non essayé
 ### 2026-12-23
 
 - La documentation est à mettre à jour par Cowork à la clôture.
+
+### 2026-12-23, seconde passe — téléversement
+
+À la demande de l'auteur.
+
+- **Téléversé** : le programme de la branche (`7f8e441`), 20 078 octets,
+  `arduino-cli compile … cpu=atmega328 --upload --verify`, code de sortie 0.
+- **Sauvegarde** de la mémoire de programme d'avant :
+  `sauvegarde-nano-avant-0002.hex`, à la racine du dépôt sur le Mac de
+  l'auteur, ignorée par Git.
+- **Moniteur série**, carte en USB : fin de course haute active, `Timeout
+  fermeture lors calibration` puis arrêt de l'automatique, attendu sans
+  alimentation du moteur. Réglages conservés (ouverture 7 h 42, seuil 20).
+- M1 et M2 restent à faire.
