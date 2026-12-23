@@ -11,7 +11,8 @@ github: prive
 hors_perimetre: ''
 licence: MIT
 magasin: documents photos
-modules: []
+modules:
+- platformio
 nom: poulailler
 plan_magasin: true
 pour_qui: ''

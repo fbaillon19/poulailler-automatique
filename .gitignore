@@ -83,6 +83,12 @@ __pycache__/
 *.gdraw
 
 # ==========================================
+# PlatformIO
+# ==========================================
+.pio/
+.vscode/
+
+# ==========================================
 # Propre à ce projet — ajouter ici, sous cette ligne
 # ==========================================
 # Notes de travail de l'auteur
