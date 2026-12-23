@@ -20,10 +20,10 @@ touché ni au programme ni aux croquis d'essai.
 
 ## Par quoi reprendre
 
-1. **Les fins de course et l'acquittement** — Q13, en brief 0002 : une porte
-   ouverte peut encore le rester la nuit.
-2. **PlatformIO** — Q14, à trancher.
-3. **L'écran pendant une alerte** — Q12.
+1. **Les fins de course et l'acquittement** — confier à Claude Code le
+   [brief 0002](briefs/0002-acquittement-fins-de-course.md), qui traite Q13.
+2. **PlatformIO** — en brief 0003 ([journal](DECISIONS.md)).
+3. **L'écran pendant une alerte** — Q12, en brief 0004.
 4. **Les pannes restantes** — trancher Q10 et Q11.
 5. **Les évolutions** — choisir ensuite parmi les idées ci-dessous.
 
@@ -44,8 +44,7 @@ dans le simulateur ; Q4 vient d'une lecture du code.
 | **Q10** — Que faire la nuit pendant une erreur ? Horloge ou fins de course en panne, tout est suspendu : une porte ouverte le reste, ce que l'[intention](INTENTION.md) refuse. Avec une horloge en panne, la lumière pourrait encore commander la fermeture. Le cas du démarrage est tranché ([journal](DECISIONS.md)) | l'auteur |
 | **Q11** — Que faire si un obstacle empêche la fermeture à l'heure maximum ? Les nouveaux essais cessent avec cette minute ; si le capteur de lumière est éclairé ou en alerte, la porte reste entrouverte jusqu'au matin | l'auteur |
 | **Q12** — Que montrer pendant une alerte ? Son message cache `ERR OBSTACLE` et la temporisation, et l'écran, une fois allumé, ne s'éteint plus avant l'acquittement. La porte bouge désormais pendant une alerte : un obstacle y passe inaperçu à l'écran | l'auteur |
-| **Q13** — Comment sortir d'une erreur de fin de course ? L'appui de 5 s ouvre aussi les réglages, et n'actualise pas ce que le programme croit de la position : une porte ouverte peut être crue fermée, et rester ouverte la nuit. En attendant : couper et remettre le courant une fois la panne réparée. Causes : [retour](../retours/0001-retour-securite-porte.md), troisième passe | un brief |
-| **Q14** — Passer de l'IDE Arduino à PlatformIO, comme les autres projets ? Avis de Cowork : oui, dans un brief à part, pour figer les bibliothèques et compiler à chaque envoi | l'auteur |
+| **Q13** — Comment sortir d'une erreur de fin de course ? L'appui de 5 s ouvre aussi les réglages, et n'actualise pas ce que le programme croit de la position : une porte ouverte peut être crue fermée, et rester ouverte la nuit. En attendant : couper et remettre le courant une fois la panne réparée. Causes : [retour](../retours/0001-retour-securite-porte.md), troisième passe | [brief 0002](briefs/0002-acquittement-fins-de-course.md) |
 
 ## Idées d'évolution
 

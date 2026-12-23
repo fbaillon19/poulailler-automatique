@@ -25,6 +25,42 @@
 
 ---
 
+## 2026-12-23 — Le projet passera à PlatformIO
+
+**Contexte** — Le programme se compile avec l'IDE Arduino, sans version fixe des
+bibliothèques ; les autres projets de l'auteur sont sous PlatformIO.
+
+**Choix** — Y passer, dans un brief à part, après le brief 0002 et avant celui de
+l'écran.
+
+**Raison** — Des bibliothèques figées pour une porte en service, une compilation
+à chaque envoi, et les mêmes commandes partout.
+
+**Détail** — —
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-23 — Acquitter une erreur relit la position de la porte
+
+**Contexte** — L'acquittement effaçait l'erreur sans vérifier où était la porte :
+ouverte, elle pouvait être crue fermée et le rester la nuit.
+
+**Choix** — Le programme relit les fins de course. Si aucune ne dit où est la
+porte, il relance la vérification du démarrage. Porte en haut pendant les heures
+de nuit, il la ferme.
+
+**Raison** — [INTENTION](INTENTION.md). On accepte que la porte bouge juste après
+l'appui. « Attendre un appui bref » est écarté : la porte pourrait être oubliée
+ouverte.
+
+**Détail** — brief 0002.
+
+**Statut** — Actif.
+
+---
+
 ## 2026-12-23 — Horloge non fiable au démarrage : la porte reste fermée
 
 **Contexte** — Si l'horloge a perdu l'heure, le programme ne sait pas s'il fait
