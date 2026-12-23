@@ -72,3 +72,19 @@ Aucun de ces points n'a été corrigé.
 ### 2026-12-23
 
 - Les modes d'emploi sont à réécrire par Cowork à la clôture.
+
+### 2026-12-23, seconde passe — téléversement
+
+À la demande de l'auteur, qui dit avoir relevé les réglages avant.
+
+- **Téléversé** : le programme de la branche (`2cedce9`), `pio run -d code -t
+  upload --upload-port <port>`, `20078 bytes of flash verified`, code 0.
+- **Sauvegarde** de la mémoire de programme d'avant :
+  `sauvegarde-nano-avant-0003.hex`, à la racine du dépôt sur le Mac de
+  l'auteur, ignorée par Git. La première lecture a échoué, la liaison USB
+  s'étant coupée (`Device not configured`) ; la seconde a réussi.
+- **Moniteur série**, carte en USB : même déroulé qu'au
+  [retour 0002](0002-retour-acquittement-fins-de-course.md), arrêt sur
+  `Timeout fermeture lors calibration`, attendu sans alimentation du moteur.
+  Ouverture 7 h 42, seuil 20, temporisation 10 min.
+- M1 (les dix réglages relus) et M2 restent à faire.
