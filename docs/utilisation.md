@@ -64,10 +64,14 @@ courant, puis sont perdues.
   Sur l'installation de l'auteur, il est à 30.
 - **Temporisation** : l'allonger si les passages nuageux sont fréquents.
 
-**L'heure de l'horloge ne se règle pas avec l'encodeur.** Il faut téléverser le
-croquis d'essai
-[test_rtc](testing/test_codes/test_rtc/test_rtc.ino), puis de nouveau le
-programme.
+**L'heure de l'horloge ne se règle pas avec l'encodeur.** Il faut passer par le
+croquis d'essai [test_rtc](testing/test_codes/test_rtc/test_rtc.ino), puis
+téléverser de nouveau le programme :
+
+- si l'horloge a perdu l'heure, le croquis la règle sur l'heure de sa propre
+  compilation : le compiler juste avant de le téléverser ;
+- sinon, pour l'heure d'été par exemple, il ne change rien : il faut d'abord y
+  écrire un réglage forcé, comme l'indique la fin du croquis.
 
 ## L'écran
 
