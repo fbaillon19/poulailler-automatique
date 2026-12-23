@@ -221,3 +221,17 @@ Branche poussée par l'auteur, à `2af2309`.
 lue par `gh run view --log` : trois travaux réussis ; programme 20 098 octets,
 `test_rtc` 11 876, `52 cas, 0 échec(s)`, `0 signalement(s)`. M1 reste en
 attente.
+
+### 2026-12-23, troisième passe — téléversement
+
+À la demande de l'auteur.
+
+- **Téléversé** : le programme de la branche (`71701d7`), `pio run -d code -t
+  upload --upload-port <port>`, `20098 bytes of flash verified`, code 0.
+- **Sauvegarde** de la mémoire de programme d'avant :
+  `sauvegarde-nano-avant-0004.hex`, à la racine du dépôt sur le Mac de
+  l'auteur, ignorée par Git.
+- **Moniteur série**, carte en USB : arrêt sur `Timeout fermeture lors
+  calibration`, attendu sans alimentation du moteur. Ouverture 7 h 42, seuil
+  20, temporisation 10 min.
+- M1 reste à faire.
