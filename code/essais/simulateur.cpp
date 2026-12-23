@@ -1,0 +1,114 @@
+#include "simulateur.h"
+
+#include <Arduino.h>
+#include <RTClib.h>
+
+namespace {
+
+// Broches, d'après les constantes du programme
+const int MOTEUR_PIN1 = 7, MOTEUR_PIN2 = 6;
+const int FIN_COURSE_HAUT = 8, FIN_COURSE_BAS = 9;
+const int ENCODER_SW = 5;
+
+unsigned long temps = 0;
+uint32_t debutHorloge = 0;  // secondes Unix à millis() == 0
+int sorties[20] = {0};
+
+// Jours depuis le 1970-01-01 (calendrier grégorien)
+long joursDepuis1970(int annee, int mois, int jour) {
+  annee -= mois <= 2;
+  const long ere = annee / 400;
+  const unsigned aa = annee - ere * 400;
+  const unsigned ja = (153 * (mois > 2 ? mois - 3 : mois + 9) + 2) / 5 + jour - 1;
+  const unsigned je = aa * 365 + aa / 4 - aa / 100 + ja;
+  return ere * 146097 + static_cast<long>(je) - 719468;
+}
+
+// L'année 2000 sert aux essais d'horloge aberrante : 1er janvier.
+long jourDeDepart(int annee) {
+  return annee == 2000 ? joursDepuis1970(2000, 1, 1) : joursDepuis1970(annee, 6, 15);
+}
+
+bool monte() { return sorties[MOTEUR_PIN1] == HIGH && sorties[MOTEUR_PIN2] == LOW; }
+bool descend() { return sorties[MOTEUR_PIN1] == LOW && sorties[MOTEUR_PIN2] == HIGH; }
+
+void avancerPorte(unsigned long ms) {
+  if (!monte() && !descend()) return;
+  sim::msMoteur += ms;
+  const unsigned long reste = monte() ? sim::COURSE_MS - sim::positionMs : sim::positionMs;
+  if (reste < ms) sim::msContreButee += ms - reste;
+  if (sim::porteBloquee) return;
+  const unsigned long pas = reste < ms ? reste : ms;
+  sim::positionMs = monte() ? sim::positionMs + pas : sim::positionMs - pas;
+}
+
+}  // namespace
+
+namespace sim {
+
+int lumiere = 800;
+int tensionMv = 5000;
+bool appui = false;
+bool porteBloquee = false;
+bool deuxFinsDeCourse = false;
+bool horlogeAPerduLHeure = false;
+unsigned long positionMs = COURSE_MS / 2;
+unsigned long msMoteur = 0;
+unsigned long msContreButee = 0;
+
+void reglerHorloge(int annee, int heure, int minute) {
+  debutHorloge = jourDeDepart(annee) * 86400L + heure * 3600L + minute * 60L - temps / 1000;
+}
+
+void changerAnnee(int annee) {
+  const uint32_t maintenant = debutHorloge + temps / 1000;
+  debutHorloge = jourDeDepart(annee) * 86400L + maintenant % 86400 - temps / 1000;
+}
+
+bool moteurEnMarche() { return monte() || descend(); }
+
+}  // namespace sim
+
+void pinMode(int, int) {}
+void digitalWrite(int broche, int valeur) { sorties[broche] = valeur; }
+
+int digitalRead(int broche) {
+  switch (broche) {
+    case FIN_COURSE_HAUT:
+      return sim::deuxFinsDeCourse || sim::positionMs >= sim::COURSE_MS ? LOW : HIGH;
+    case FIN_COURSE_BAS:
+      return sim::deuxFinsDeCourse || sim::positionMs == 0 ? LOW : HIGH;
+    case ENCODER_SW:
+      return sim::appui ? LOW : HIGH;
+    default:
+      return sorties[broche];
+  }
+}
+
+int analogRead(int) { return sim::lumiere; }
+
+// readVcc() calcule 1125300 / mesure
+int lireADC(bool octetHaut) {
+  const int mesure = 1125300L / sim::tensionMv;
+  return octetHaut ? mesure >> 8 : mesure & 0xFF;
+}
+
+unsigned long millis() { return temps; }
+
+void delay(unsigned long ms) {
+  avancerPorte(ms);
+  temps += ms;
+}
+
+uint16_t DateTime::year() const {
+  long z = s / 86400 + 719468;
+  const long ere = z / 146097;
+  const unsigned je = z - ere * 146097;
+  const unsigned aa = (je - je / 1460 + je / 36524 - je / 146096) / 365;
+  const unsigned ja = je - (365 * aa + aa / 4 - aa / 100);
+  const unsigned mp = (5 * ja + 2) / 153;
+  return aa + ere * 400 + (mp >= 10);
+}
+
+bool RTC_DS3231::lostPower() { return sim::horlogeAPerduLHeure; }
+DateTime RTC_DS3231::now() { return DateTime(debutHorloge + temps / 1000); }

@@ -23,3 +23,10 @@ jobs:
 
   # Chaque composant ajoute ici son travail (tests, construction), dans le
   # brief qui le crée — contexte/METHODE.md §3.
+
+  essais:
+    name: Essais du programme sur un Arduino simulé
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C code/essais

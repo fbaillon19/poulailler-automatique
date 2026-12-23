@@ -1,0 +1,187 @@
+// Les essais, un par critère du brief 0001.
+//   essais            lance tous les cas, chacun dans un processus neuf
+//   essais <numéro>   lance un seul cas
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+#include <EEPROM.h>
+#include <RTClib.h>
+
+#include "rotary_encoder.h"
+#include "simulateur.h"
+
+// Le programme
+void setup();
+void loop();
+extern uint8_t erreurActuelle;
+
+namespace {
+
+const uint8_t AUCUNE = 0, CAPTEURS_INCOHERENTS = 1, RTC_ABERRANT = 3;
+const uint8_t ALERTE_LUMIERE = 10, ALERTE_TENSION = 11;
+const unsigned long TOLERANCE_BUTEE_MS = 100;
+
+std::string constats;  // ce qui a échoué dans le cas en cours
+
+uint32_t heureSimulee() { return RTC_DS3231().now().unixtime(); }
+
+std::string etat() {
+  const DateTime t = RTC_DS3231().now();
+  char texte[200];
+  std::snprintf(texte, sizeof texte,
+                "%02d:%02d:%02d position=%lu/%lu porteOuverte=%d moteur=%d "
+                "etat=%d erreur=%d contreButee=%.2fs",
+                t.hour(), t.minute(), t.second(), sim::positionMs, sim::COURSE_MS,
+                porteOuverte, sim::moteurEnMarche(), etatActuel, erreurActuelle,
+                sim::msContreButee / 1000.0);
+  return texte;
+}
+
+bool verifie(bool condition, const std::string &attendu) {
+  if (!condition) {
+    constats += "        attendu : " + attendu + "\n        constaté : " + etat() + "\n";
+  }
+  return condition;
+}
+
+void fermee(const std::string &quand) {
+  verifie(sim::positionMs == 0 && !porteOuverte && !sim::moteurEnMarche(),
+          "porte fermée " + quand);
+}
+
+void ouverte(const std::string &quand) {
+  verifie(sim::positionMs == sim::COURSE_MS && porteOuverte && !sim::moteurEnMarche(),
+          "porte ouverte " + quand);
+}
+
+void sansButee() {
+  verifie(sim::msContreButee <= TOLERANCE_BUTEE_MS, "au plus 0,1 s contre la butée");
+}
+
+// Mise sous tension ; les mesures partent de la fin de setup().
+void demarrer(int heure, int minute, int annee = 2026) {
+  sim::reglerHorloge(annee, heure, minute);
+  setup();
+  sim::msMoteur = 0;
+  sim::msContreButee = 0;
+}
+
+void tourner(unsigned long ms) {
+  const unsigned long fin = millis() + ms;
+  while (millis() < fin) loop();
+}
+
+// Avance jusqu'à la prochaine fois que l'horloge marque heure:minute:00.
+// Avec « erreurGardee », vérifie ce code après chaque passage dans loop().
+void jusqua(int heure, int minute, int erreurGardee = -1, int seconde = 0) {
+  const uint32_t cible = heure * 3600UL + minute * 60UL + seconde;
+  const uint32_t fin = heureSimulee() + (cible + 86400 - heureSimulee() % 86400) % 86400;
+  bool gardee = true;
+  while (heureSimulee() < fin) {
+    loop();
+    if (gardee && erreurGardee >= 0 && erreurActuelle != erreurGardee) {
+      gardee = verifie(false, "erreurActuelle = " + std::to_string(erreurGardee) +
+                                  " à chaque passage dans loop()");
+    }
+  }
+}
+
+void appuyer(unsigned long ms) {
+  sim::appui = true;
+  tourner(ms);
+  sim::appui = false;
+  tourner(100);
+}
+
+void appuiBref() { appuyer(100); }
+
+// Écran éteint, un appui ne fait que le rallumer.
+void allumerEcran() {
+  if (!lcdAllume) appuiBref();
+}
+
+void attendreErreur(uint8_t code, unsigned long maximumMs) {
+  const unsigned long fin = millis() + maximumMs;
+  while (erreurActuelle != code && millis() < fin) loop();
+  verifie(erreurActuelle == code, "erreurActuelle = " + std::to_string(code));
+}
+
+void heureMaximum(int heure, int minute) {
+  EEPROM.write(4, heure);
+  EEPROM.write(5, minute);
+}
+
+// --------------------------------------------------------------------------
+
+void e1() {
+  demarrer(12, 0);
+  jusqua(15, 0);
+  sim::lumiere = 5;
+  jusqua(16, 5);
+  ouverte("à 16 h 05");
+  jusqua(16, 12);
+  fermee("à 16 h 12");
+  jusqua(6, 30);
+  sim::lumiere = 800;
+  jusqua(7, 1);
+  ouverte("le lendemain à 7 h 01");
+}
+
+void e8_matin() {
+  demarrer(6, 59);
+  jusqua(7, 2);
+  ouverte("à 7 h 02");
+}
+
+void e8_midi() {
+  demarrer(12, 0);
+  ouverte("à la fin de setup()");
+}
+
+void e8_soir() {
+  demarrer(20, 0);
+  ouverte("à la fin de setup()");
+}
+
+struct Cas {
+  const char *critere;
+  const char *titre;
+  void (*essai)();
+};
+
+const Cas CAS[] = {
+  {"E1", "cycle normal", e1},
+  {"E8", "démarrage à 6 h 59", e8_matin},
+  {"E8", "démarrage à 12 h", e8_midi},
+  {"E8", "démarrage à 20 h", e8_soir},
+};
+const int NOMBRE = sizeof CAS / sizeof CAS[0];
+
+}  // namespace
+
+int main(int argc, char **argv) {
+  if (argc > 1) {
+    const int i = std::atoi(argv[1]);
+    if (i < 0 || i >= NOMBRE) return 2;
+    CAS[i].essai();
+    std::printf("%s %-3s  %s\n%s", constats.empty() ? "OK   " : "ÉCHEC", CAS[i].critere,
+                CAS[i].titre, constats.c_str());
+    return constats.empty() ? 0 : 1;
+  }
+
+  int rates = 0;
+  for (int i = 0; i < NOMBRE; ++i) {
+    std::fflush(stdout);
+    const std::string commande = "\"" + std::string(argv[0]) + "\" " + std::to_string(i);
+    const int statut = std::system(commande.c_str());
+    if (statut != 0) ++rates;
+    // Un cas qui plante n'a rien pu afficher : 256 est la sortie normale en échec.
+    if (statut != 0 && statut != 256) {
+      std::printf("ÉCHEC %-3s  %s (processus interrompu)\n", CAS[i].critere, CAS[i].titre);
+    }
+  }
+  std::printf("%d cas, %d échec(s)\n", NOMBRE, rates);
+  return rates ? 1 : 0;
+}
