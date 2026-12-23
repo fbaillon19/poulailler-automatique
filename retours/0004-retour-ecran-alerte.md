@@ -235,3 +235,11 @@ attente.
   calibration`, attendu sans alimentation du moteur. Ouverture 7 h 42, seuil
   20, temporisation 10 min.
 - M1 reste à faire.
+
+### 2026-12-23, quatrième passe — M1, clôture du retour
+
+| # | Résultat | Commande | Instrument | Sortie |
+|---|---|---|---|---|
+| M1 | satisfait | — | matériel, constaté par l'auteur | « M1 est correct, tout fonctionne comme attendu. » |
+
+État final : S1 à S16 et M1 satisfaits. La clôture du brief revient à Cowork.
