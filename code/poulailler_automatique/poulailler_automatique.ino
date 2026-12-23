@@ -247,8 +247,6 @@ bool heureFiable(DateTime maintenant, bool horlogeFigee) {
 // ============================================================================
 // CALIBRATION PORTE AU DÉMARRAGE / STARTUP DOOR CALIBRATION
 // ============================================================================
-// Appelée au démarrage, et après l'acquittement d'une erreur quand les fins de
-// course ne disent pas où est la porte.
 bool porteEnMouvement() {
   return etatActuel == OUVERTURE || etatActuel == FERMETURE ||
          etatActuel == REMONTEE;
@@ -299,6 +297,8 @@ void redescendreEtSignaler(unsigned long montee) {
   leverErreurFinDeCourse();
 }
 
+// Appelée au démarrage, et après l'acquittement d'une erreur quand les fins de
+// course ne disent pas où est la porte.
 void calibrerPorteDemarrage(bool horlogeFigee) {
   Serial.println(F("=== CALIBRATION PORTE AU DÉMARRAGE ==="));
   porteOuverte = true;  // on ne sait pas encore où elle est
