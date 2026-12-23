@@ -181,6 +181,20 @@ void e5() {
   verifie(etatActuel == ERREUR_OBSTACLE, "état ERREUR_OBSTACLE");
 }
 
+void e6() {
+  demarrer(2, 0);
+  fermee("à la fin de setup()");
+  jusqua(6, 59);
+  fermee("à 6 h 59");
+  jusqua(7, 2);
+  ouverte("à 7 h 02");
+}
+
+void e7() {
+  demarrer(23, 10);
+  fermee("à la fin de setup()");
+}
+
 void e8_matin() {
   demarrer(6, 59);
   jusqua(7, 2);
@@ -197,6 +211,63 @@ void e8_soir() {
   ouverte("à la fin de setup()");
 }
 
+void e9_tout() {
+  sim::horlogeAPerduLHeure = true;
+  demarrer(0, 0, 2000);
+  fermee("à la fin de setup()");
+  verifie(erreurActuelle == AUCUNE, "aucune erreur levée par setup()");
+  loop();
+  verifie(erreurActuelle == RTC_ABERRANT, "puis ERREUR_RTC_ABERRANT");
+  jusqua(7, 2);
+  fermee("à 7 h 02");
+  allumerEcran();
+  appuiBref();
+  tourner(20000);
+  ouverte("après un appui bref");
+  sansButee();
+}
+
+void e9_annee() {
+  demarrer(12, 0, 2000);
+  fermee("à la fin de setup()");
+  verifie(erreurActuelle == AUCUNE, "aucune erreur levée par setup()");
+}
+
+void e9_perte() {
+  sim::horlogeAPerduLHeure = true;
+  demarrer(12, 0);
+  fermee("à la fin de setup()");
+  verifie(erreurActuelle == AUCUNE, "aucune erreur levée par setup()");
+  jusqua(7, 2);
+  ouverte("le lendemain à 7 h 02");
+}
+
+void e16_apres_minuit_12h() {
+  heureMaximum(0, 30);
+  demarrer(12, 0);
+  ouverte("à la fin de setup()");
+}
+
+void e16_apres_minuit_23h() {
+  heureMaximum(0, 30);
+  demarrer(23, 0);
+  ouverte("à la fin de setup()");
+}
+
+void e16_apres_minuit_2h() {
+  heureMaximum(0, 30);
+  demarrer(2, 0);
+  fermee("à la fin de setup()");
+  jusqua(6, 59);
+  fermee("à 6 h 59");
+}
+
+void e16_egale_ouverture() {
+  heureMaximum(7, 0);
+  demarrer(2, 0);
+  ouverte("à la fin de setup()");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -209,9 +280,18 @@ const Cas CAS[] = {
   {"E3", "appui bref pendant une alerte de tension", e3},
   {"E4", "alerte de tension pendant une fermeture", e4},
   {"E5", "porte bloquée pendant une alerte", e5},
+  {"E6", "démarrage à 2 h", e6},
+  {"E7", "démarrage à 23 h 10", e7},
   {"E8", "démarrage à 6 h 59", e8_matin},
   {"E8", "démarrage à 12 h", e8_midi},
   {"E8", "démarrage à 20 h", e8_soir},
+  {"E9", "horloge perdue et année 2000, à 0 h", e9_tout},
+  {"E9", "année 2000 seule, à 12 h", e9_annee},
+  {"E9", "lostPower() seul, à 12 h", e9_perte},
+  {"E16", "heure maximum à 0 h 30, démarrage à 12 h", e16_apres_minuit_12h},
+  {"E16", "heure maximum à 0 h 30, démarrage à 23 h", e16_apres_minuit_23h},
+  {"E16", "heure maximum à 0 h 30, démarrage à 2 h", e16_apres_minuit_2h},
+  {"E16", "heure maximum égale à l'ouverture, démarrage à 2 h", e16_egale_ouverture},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 

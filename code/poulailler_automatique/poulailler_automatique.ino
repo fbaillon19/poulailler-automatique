@@ -29,7 +29,8 @@
  * - Seuil par défaut abaissé à 100 (au lieu de 300)
  * 
  * GESTION D'ERREURS:
- * - Calibration porte au démarrage (fermeture puis ouverture)
+ * - Calibration porte au démarrage (fermeture puis ouverture ; la porte reste
+ *   fermée pendant les heures de nuit ou si l'heure n'est pas fiable)
  * - Détection capteurs fin de course incohérents
  * - Détection capteur luminosité HS (valeurs extrêmes)
  * - Détection RTC aberrant ou figé
@@ -186,6 +187,26 @@ long readVcc() {
 }
 
 // ============================================================================
+// HEURE / TIME
+// ============================================================================
+bool anneeRTCValide(int annee) {
+  return annee >= 2025 && annee <= 2030;
+}
+
+// De l'heure maximum de fermeture à l'heure d'ouverture, à la minute. Si les
+// deux sont égales, il n'y a pas d'heures de nuit.
+bool heuresDeNuit(int heure, int minute) {
+  int t = heure * 60 + minute;
+  int fermeture = heureMaxFermeture * 60 + minuteMaxFermeture;
+  int ouverture = heureOuverture * 60 + minuteOuverture;
+  
+  if (fermeture > ouverture) {
+    return t >= fermeture || t < ouverture;
+  }
+  return t >= fermeture && t < ouverture;
+}
+
+// ============================================================================
 // CALIBRATION PORTE AU DÉMARRAGE / STARTUP DOOR CALIBRATION
 // ============================================================================
 void calibrerPorteDemarrage() {
@@ -230,6 +251,19 @@ void calibrerPorteDemarrage() {
   arreterMoteur();
   Serial.println(F("Position BAS atteinte"));
   delay(500);
+  
+  // La porte reste fermée pendant les heures de nuit, ou si l'heure n'est pas
+  // fiable. L'ouverture du matin se fait alors par la logique automatique.
+  DateTime maintenant = rtc.now();
+  if (rtc.lostPower() || !anneeRTCValide(maintenant.year()) ||
+      heuresDeNuit(maintenant.hour(), maintenant.minute())) {
+    porteOuverte = false;
+    Serial.println(F("Nuit ou heure non fiable: porte laissée fermée"));
+    lcd.setCursor(0, 1);
+    lcd.print(F("Reste fermee    "));
+    delay(1000);
+    return;
+  }
   
   // 3. Monter en position HAUT
   lcd.setCursor(0, 1);
@@ -565,7 +599,7 @@ void verifierRTC() {
   DateTime maintenant = rtc.now();
   
   // Année aberrante
-  if (maintenant.year() < 2025 || maintenant.year() > 2030) {
+  if (!anneeRTCValide(maintenant.year())) {
     if (erreurActuelle != ERREUR_RTC_ABERRANT) {
       Serial.print(F("ERREUR: RTC année aberrante ("));
       Serial.print(maintenant.year());
