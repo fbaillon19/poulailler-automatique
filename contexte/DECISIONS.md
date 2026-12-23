@@ -25,6 +25,60 @@
 
 ---
 
+## 2026-12-23 — L'heure d'été est automatique, et l'horloge se règle au bouton
+
+**Contexte** — Remettre l'horloge à l'heure demandait de déposer l'appareil et de
+téléverser un croquis.
+
+**Choix** — La date et l'heure deviennent des réglages, et le programme passe seul à
+l'heure d'été et à l'heure d'hiver.
+
+**Raison** — [INTENTION](INTENTION.md) : tout se règle sur place, et on n'y pense
+pas.
+
+**Détail** — brief 0006.
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-23 — Les pannes de la nuit
+
+**Contexte** — Une horloge en panne ou un obstacle à l'heure maximum laissait la
+porte ouverte jusqu'au matin.
+
+**Choix** — Horloge en panne : la lumière seule ferme la porte, qui ne se rouvre pas
+sans l'auteur. Obstacle : un nouvel essai toutes les 10 min jusqu'à l'ouverture,
+en remontant d'abord pour reprendre la corde. Fin de course en panne : la porte ne
+bouge pas. Une porte ouverte à la main la nuit se referme après 10 min.
+
+**Raison** — Une panne ne laisse pas les poules dehors. On accepte qu'un capteur de
+lumière masqué, horloge en panne, ferme la porte en plein jour.
+
+**Détail** — brief 0005.
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-23 — Une fin de course qui contredit le programme est une erreur
+
+**Contexte** — La porte redescend un peu une fois ouverte. Une fin de course basse
+collée passait alors pour une porte fermée, sans aucun signe.
+
+**Choix** — La contradiction lève une erreur dès la journée, qui s'efface seule si
+elle cesse. Au démarrage et après
+un acquittement, la fin de course basse se vérifie en soulevant la porte ; en
+journée, une porte en bas se rouvre donc après l'acquittement.
+
+**Raison** — Une panne se voit.
+
+**Détail** — brief 0005.
+
+**Statut** — Actif.
+
+---
+
 ## 2026-12-23 — L'écran montre la porte pendant une alerte
 
 **Contexte** — Une alerte ne suspend plus la porte, mais son message cachait un

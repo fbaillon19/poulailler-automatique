@@ -20,10 +20,14 @@ touché ni au programme ni aux croquis d'essai.
 
 ## Par quoi reprendre
 
-1. **Observer la porte ouverte** en fin de journée — Q16.
-2. **Les pannes restantes** — trancher Q10 et Q11, puis les écrire en brief 0005.
-3. **L'horloge** — Q4, avant le passage à l'heure d'été.
-4. **Les évolutions** — choisir ensuite parmi les idées ci-dessous.
+L'appareil est déposé, sur le banc, depuis le 2026-12-23. Tout ce qui demande de
+l'ouvrir se fait avant la repose.
+
+1. **Les pannes** — [brief 0005](briefs/0005-pannes-la-nuit.md) : Q9, Q10, Q11.
+2. **L'horloge** — Q4, en [brief 0006](briefs/0006-horloge.md), qui porte aussi les
+   essais au banc.
+3. **Au banc** — Q6, le cavalier du module moteur (Q16), la pile de l'horloge.
+4. **Après la repose** — observer la porte ouverte en fin de journée (Q16).
 
 ## Questions ouvertes
 
