@@ -435,10 +435,11 @@ void loop() {
         fermerPorte();
       }
     }
-    
-    // Gestion mouvement porte
-    gererMouvementPorte();
   }
+  
+  // Surveillance du moteur : à chaque passage, même pendant les réglages, une
+  // erreur ou une alerte. Un mouvement commencé se termine toujours.
+  gererMouvementPorte();
   
   delay(10); // Loop rapide pour encodeur
 }

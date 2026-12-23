@@ -129,6 +129,58 @@ void e1() {
   ouverte("le lendemain à 7 h 01");
 }
 
+void e2() {
+  demarrer(12, 0);
+  allumerEcran();
+  appuiBref();
+  verifie(etatActuel == FERMETURE, "fermeture lancée");
+  appuyer(1600);
+  verifie(modeActuel != MODE_NORMAL, "dans les réglages");
+  tourner(20000);
+  fermee("20 s après");
+  sansButee();
+}
+
+void e3() {
+  demarrer(12, 0);
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  allumerEcran();
+  appuiBref();
+  tourner(60000);
+  fermee("60 s après");
+  sansButee();
+}
+
+void e4() {
+  demarrer(12, 0);
+  while (millis() < 57000) loop();  // la tension est relue après 60 s
+  allumerEcran();
+  appuiBref();
+  verifie(etatActuel == FERMETURE && erreurActuelle == AUCUNE, "fermeture lancée sans alerte");
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 6000);
+  verifie(etatActuel == FERMETURE, "alerte survenue pendant la fermeture");
+  tourner(60000);
+  fermee("60 s après");
+  sansButee();
+}
+
+void e5() {
+  demarrer(12, 0);
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  sim::porteBloquee = true;
+  allumerEcran();
+  appuiBref();
+  verifie(etatActuel == FERMETURE, "fermeture lancée");
+  tourner(29000);
+  verifie(sim::moteurEnMarche(), "moteur encore en marche avant le délai maximal");
+  tourner(2000);
+  verifie(!sim::moteurEnMarche(), "moteur arrêté au délai maximal");
+  verifie(etatActuel == ERREUR_OBSTACLE, "état ERREUR_OBSTACLE");
+}
+
 void e8_matin() {
   demarrer(6, 59);
   jusqua(7, 2);
@@ -153,6 +205,10 @@ struct Cas {
 
 const Cas CAS[] = {
   {"E1", "cycle normal", e1},
+  {"E2", "réglages pendant une fermeture", e2},
+  {"E3", "appui bref pendant une alerte de tension", e3},
+  {"E4", "alerte de tension pendant une fermeture", e4},
+  {"E5", "porte bloquée pendant une alerte", e5},
   {"E8", "démarrage à 6 h 59", e8_matin},
   {"E8", "démarrage à 12 h", e8_midi},
   {"E8", "démarrage à 20 h", e8_soir},
