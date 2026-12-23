@@ -10,6 +10,7 @@ vient du [CLAUDE.md](../CLAUDE.md) racine.
 - `poulailler_automatique/rotary_encoder.{h,cpp}` — l'encodeur : rotation,
   appuis, passage d'un réglage au suivant.
 - `essais/` — le simulateur et ses essais.
+- `platformio.ini` — la carte, et les versions de tout ce qui sert à compiler.
 
 L'IDE Arduino impose que le dossier et le fichier `.ino` portent le même nom.
 Les broches sont déclarées en tête de ces fichiers ; le câblage qui leur
@@ -17,17 +18,43 @@ correspond est dans [wiring_guide.md](../docs/wiring_guide.md).
 
 ## Construire et téléverser
 
-Avec l'IDE Arduino. La compilation et le téléversement ont été vérifiés avec son
-outil en ligne de commande, `arduino-cli` ; les versions sont dans le
-[retour 0001](../retours/0001-retour-securite-porte.md) :
+Avec PlatformIO 6.1, depuis la racine du dépôt :
 
-1. Installer par le gestionnaire de bibliothèques : `RTClib` (Adafruit,
-   2.0.0 ou plus), `LiquidCrystal_I2C` (Frank de Brabander, 1.1.2 ou plus),
-   `Encoder` (Paul Stoffregen, 1.4.0 ou plus).
-2. Ouvrir `poulailler_automatique/poulailler_automatique.ino`.
-3. Carte *Arduino Nano*, processeur *ATmega328P*, et non *Old Bootloader* : la
-   carte montée ne répond pas à ce dernier (constaté le 2026-12-23).
-4. Téléverser ; le moniteur série est à 9600 bauds.
+```bash
+pio run -d code                    # compiler
+pio run -d code -t upload          # téléverser
+pio device monitor -d code         # moniteur série ; redémarre sans doute la carte
+```
+
+- **Les versions sont figées** dans `platformio.ini`, bibliothèques, cadre et
+  compilateur compris. En changer se décide, et se vérifie avec
+  `pio pkg list -d code`.
+- **`Adafruit BusIO` s'écrit avant RTClib**, sans quoi une seconde version est
+  téléchargée.
+- **La carte montée** répond à 115200 bauds : c'est `nanoatmega328new`, et non
+  `nanoatmega328`.
+- Un fichier `.ino.cpp` resté après une compilation interrompue se supprime.
+- L'intégration continue compile le programme et `test_rtc` à chaque envoi.
+
+**`test_rtc`**, pour une horloge qui a perdu l'heure
+([utilisation](../docs/utilisation.md)). Il lui donne l'heure de sa compilation :
+vider d'abord son dossier, puis compiler et téléverser d'un trait.
+
+```bash
+export PLATFORMIO_SRC_DIR="$PWD/docs/testing/test_codes/test_rtc"
+export PLATFORMIO_BUILD_DIR="$PWD/code/.pio/build_test_rtc"
+pio run -d code -t clean && pio run -d code -t upload
+unset PLATFORMIO_SRC_DIR PLATFORMIO_BUILD_DIR
+pio run -d code -t upload          # remettre le programme
+```
+
+⚠️ Ces cinq lignes n'ont pas été exécutées à la suite ; la compilation seule l'a
+été ([retour 0003](../retours/0003-retour-platformio.md)). Sans le `unset`, la
+dernière commande téléverserait de nouveau `test_rtc`.
+
+**En secours, l'IDE Arduino** compile le même croquis : carte *Arduino Nano*,
+processeur *ATmega328P*, et non *Old Bootloader* ; bibliothèques aux versions de
+`platformio.ini`.
 
 ⚠️ Au démarrage, la porte bouge : voir
 [utilisation.md](../docs/utilisation.md), « Au démarrage ».

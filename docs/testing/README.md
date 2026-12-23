@@ -34,11 +34,9 @@ test_codes/
 > EEPROM address where the main program keeps the opening hour: check all the
 > settings after running it. There is no sketch for the encoder alone.
 
-### **How to use with Arduino IDE:**
-1. **File → Open** → Navigate to `docs/testing/test_codes/test_xxx/test_xxx.ino`
-2. **Upload** to Arduino Nano
-3. **Tools → Serial Monitor** (9600 baud)
-4. **Follow** the test procedure displayed in serial monitor
+### **How to run a sketch**
+
+See [Test Codes](test_codes/README.md), "How to Use".
 
 ## ⚡ Quick Start Testing
 
@@ -107,7 +105,7 @@ Track your testing progress:
 ## 🛠️ Required Tools
 
 - Multimeter (voltage and resistance measurements)
-- Arduino IDE (for uploading test codes)
+- PlatformIO, or the Arduino IDE (for uploading test codes)
 - Computer with USB port (for serial monitoring)
 - Smartphone flashlight (for light sensor testing)
 - Small screwdriver (for adjustments)

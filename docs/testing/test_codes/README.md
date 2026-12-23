@@ -22,19 +22,18 @@ This directory contains individual test codes for each component of the automati
 
 ## 🚀 How to Use
 
-### **Step 1: Open Test in Arduino IDE**
-```
-File → Open → Browse to:
-docs/testing/test_codes/test_xxx/test_xxx.ino
-```
+### **Step 1: Pick the sketch**
+`docs/testing/test_codes/test_xxx/test_xxx.ino`
 
 ### **Step 2: Upload to Arduino**
-- Select **Arduino Nano** as board
-- Select correct **COM port**
-- Click **Upload** (→) button
+- **PlatformIO**: use the commands given for `test_rtc` in
+  [code/CLAUDE.md](../../../code/CLAUDE.md), replacing `test_rtc` with the name of
+  the sketch. Only `test_rtc` has been compiled this way so far.
+- **Arduino IDE**: open the sketch, board **Arduino Nano**, processor
+  **ATmega328P**, then **Upload** (→).
 
 ### **Step 3: Monitor Results**
-- Open **Serial Monitor** (`Ctrl+Shift+M`)
+- Open the serial monitor (`pio device monitor -d code`, or **Serial Monitor** in the IDE)
 - Set baud rate to **9600**
 - Follow instructions displayed in monitor
 

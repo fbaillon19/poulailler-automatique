@@ -16,6 +16,9 @@ Le programme se présente toujours comme la version 1.4.0.
 - **Appui de 1,5 s** : sans effet tant qu'une erreur ou une alerte est affichée ; acquitter n'ouvre donc plus les réglages (23 décembre)
 - **Alertes** : elles ne suspendent plus l'automatique ; avec une alerte de lumière, la porte se ferme à l'heure maximum (23 décembre)
 
+### 🔧 Construction
+- **PlatformIO** remplace l'IDE Arduino, qui reste utilisable ; bibliothèques et compilateur figés, programme inchangé (23 décembre)
+
 ### 🐛 Corrigé
 - **Porte crue fermée après l'acquittement d'une erreur** : les fins de course sont relues, et la vérification du démarrage relancée au besoin (23 décembre)
 - **Moteur sans surveillance** pendant les réglages, une erreur ou une alerte (23 décembre)

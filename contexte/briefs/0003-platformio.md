@@ -163,12 +163,19 @@ versions des quatre bibliothèques.
 
 ## Clôture
 
-- [ ] Retour commité, P8 vérifié sur GitHub
-- [ ] `code/CLAUDE.md`, `docs/utilisation.md`, `docs/testing/README.md`,
+- [x] Retour commité, P8 vérifié sur GitHub
+- [x] `code/CLAUDE.md`, `docs/utilisation.md`, `docs/testing/README.md`,
   `docs/testing/test_codes/README.md` et `README.md` décrivent PlatformIO (Cowork)
-- [ ] `contexte/REPRISE.md` à jour
-- [ ] Barrière sans signalement sur le `HEAD`
+- [x] `contexte/REPRISE.md` à jour
+- [x] Barrière sans signalement sur le `HEAD`
 
 ## Bilan
 
-*À écrire par Cowork.*
+Lot achevé le 2026-12-23 : P1 à P8, M1 et M2 satisfaits, selon le
+[retour](../../retours/0003-retour-platformio.md). L'intégration continue passe
+aussi sur `adb0969`, après fusion.
+
+Deux corrections au brief, faites par l'exécutant : `Adafruit BusIO` est en 1.16.2,
+celle du programme en service, et s'écrit avant RTClib, sans quoi une seconde
+version est téléchargée. Restent quatre avertissements du compilateur —
+[REPRISE](../REPRISE.md), Q15.

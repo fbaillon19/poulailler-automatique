@@ -11,7 +11,7 @@
 **En service, à faire évoluer.** La porte tourne chez l'auteur. Le programme est
 la version 1.4.0, suivie de corrections non numérotées
 ([CHANGELOG](../CHANGELOG.md)) ; celles des briefs 0001 et 0002 sont téléversées
-depuis le 2026-12-23.
+depuis le 2026-12-23. Il se compile avec PlatformIO.
 
 Le projet a été fait avant le modèle de projet ; il y est raccordé depuis le
 2026-12-22 ([journal](DECISIONS.md)). Il n'a donc ni ADR ni brief pour ce qui
@@ -20,11 +20,9 @@ touché ni au programme ni aux croquis d'essai.
 
 ## Par quoi reprendre
 
-1. **PlatformIO** — le [brief 0003](briefs/0003-platformio.md), après son
-   préalable.
-2. **L'écran pendant une alerte** — Q12, en brief 0004.
-3. **Les pannes restantes** — trancher Q10 et Q11.
-4. **Les évolutions** — choisir ensuite parmi les idées ci-dessous.
+1. **L'écran pendant une alerte** — trancher Q12, puis l'écrire en brief 0004.
+2. **Les pannes restantes** — trancher Q10 et Q11.
+3. **Les évolutions** — choisir ensuite parmi les idées ci-dessous.
 
 ## Questions ouvertes
 
@@ -44,6 +42,7 @@ reproduites dans le simulateur ; Q4 vient d'une lecture du code.
 | **Q10** — Que faire la nuit pendant une erreur ? Horloge ou fins de course en panne, tout est suspendu : une porte ouverte le reste, ce que l'[intention](INTENTION.md) refuse. Avec une horloge en panne, la lumière pourrait encore commander la fermeture. Le démarrage et l'acquittement sont tranchés ([journal](DECISIONS.md)), sauf une horloge encore figée : acquittée, elle peut faire suivre son heure à la porte jusqu'au retour de l'erreur | l'auteur |
 | **Q11** — Que faire si un obstacle empêche la fermeture à l'heure maximum ? Les nouveaux essais cessent avec cette minute ; si le capteur de lumière est éclairé ou en alerte, la porte reste entrouverte jusqu'au matin | l'auteur |
 | **Q12** — Que montrer pendant une alerte ? Son message cache `ERR OBSTACLE` et la temporisation, et l'écran, une fois allumé, ne s'éteint plus avant l'acquittement. La porte bouge désormais pendant une alerte : un obstacle y passe inaperçu à l'écran | l'auteur |
+| **Q15** — Corriger les quatre avertissements du compilateur, puis les rendre bloquants comme dans mamoon et almanach ? Liste : [retour 0003](../retours/0003-retour-platformio.md) | l'auteur |
 
 ## Idées d'évolution
 
@@ -55,7 +54,8 @@ Reprises de l'ancien CHANGELOG, sans ordre ni engagement :
 
 ## Gestes de l'auteur en attente
 
-- Décider du sort de `sauvegarde-nano-2026-12-23.hex` et de
-  `sauvegarde-nano-avant-0002.hex`, les programmes d'avant les briefs 0001 et 0002,
-  gardés hors de Git à la racine du dépôt.
+- Décider du sort des trois `sauvegarde-nano-*.hex`, les programmes d'avant chaque
+  brief, gardés hors de Git à la racine du dépôt.
+- Dans le modèle : les actions GitHub `checkout@v4` et `setup-python@v5` visent une
+  version de Node.js dépréciée ([retour 0003](../retours/0003-retour-platformio.md)).
 - Partager le magasin, `Projets-Frederic/Poulailler`, avec qui en aura besoin.

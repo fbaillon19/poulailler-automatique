@@ -61,7 +61,7 @@ courant, puis sont perdues.
 - **Heure minimum de fermeture** : sans elle, la porte se refermerait juste
   après l'ouverture, les matins d'hiver où il fait encore nuit.
 - **Seuil** : comparer avec la lumière affichée (`Lum:`) à la tombée du jour.
-  Sur l'installation de l'auteur, il est à 30.
+  Sur l'installation de l'auteur, il est à 20 (relevé le 2026-12-23).
 - **Temporisation** : l'allonger si les passages nuageux sont fréquents.
 
 **L'heure de l'horloge ne se règle pas avec l'encodeur.** Il faut passer par le
@@ -69,7 +69,7 @@ croquis d'essai [test_rtc](testing/test_codes/test_rtc/test_rtc.ino), puis
 téléverser de nouveau le programme :
 
 - si l'horloge a perdu l'heure, le croquis la règle sur l'heure de sa propre
-  compilation : le compiler juste avant de le téléverser ;
+  compilation : suivre les commandes de [code/CLAUDE.md](../code/CLAUDE.md) ;
 - sinon, pour l'heure d'été par exemple, il ne change rien : il faut d'abord y
   écrire un réglage forcé, comme l'indique la fin du croquis.
 
