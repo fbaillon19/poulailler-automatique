@@ -88,3 +88,25 @@ Aucun de ces points n'a été corrigé.
   `Timeout fermeture lors calibration`, attendu sans alimentation du moteur.
   Ouverture 7 h 42, seuil 20, temporisation 10 min.
 - M1 (les dix réglages relus) et M2 restent à faire.
+
+### 2026-12-23, troisième passe — critères M
+
+| # | Résultat | Commande | Instrument | Sortie |
+|---|---|---|---|---|
+| M1 | satisfait — les dix réglages identiques avant et après | — | écran, relevé par l'auteur | ci-dessous |
+| M2 | satisfait | — | matériel, constaté par l'auteur | « M1 et M2 sont corrects, les dix réglages sont identiques. » |
+
+Réglages relevés par l'auteur (« 7:42, 16:00, 22:30, 20, 10, 15, 15 »), dans
+l'ordre des écrans :
+
+| Réglage | Valeur |
+|---|---|
+| Heure et minute d'ouverture | 7:42 |
+| Heure et minute minimales de fermeture | 16:00 |
+| Heure et minute maximales de fermeture | 22:30 |
+| Seuil de lumière | 20 |
+| Temporisation | 10 min |
+| Délai maximal d'ouverture | 15 s |
+| Délai maximal de fermeture | 15 s |
+
+Reste P8 : l'intégration continue, une fois la branche poussée.
