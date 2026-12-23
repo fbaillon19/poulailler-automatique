@@ -20,7 +20,8 @@ touché ni au programme ni aux croquis d'essai.
 
 ## Par quoi reprendre
 
-1. **L'écran pendant une alerte** — trancher Q12, puis l'écrire en brief 0004.
+1. **L'écran pendant une alerte** — confier à Claude Code le
+   [brief 0004](briefs/0004-ecran-alerte.md), qui traite Q12 et Q15.
 2. **Les pannes restantes** — trancher Q10 et Q11.
 3. **Les évolutions** — choisir ensuite parmi les idées ci-dessous.
 
@@ -41,8 +42,9 @@ reproduites dans le simulateur ; Q4 vient d'une lecture du code.
 | **Q9** — Réécrire ou supprimer `test_complete`, écrit pour l'ancien bouton ([docs/testing](../docs/testing/README.md)) ? | l'auteur |
 | **Q10** — Que faire la nuit pendant une erreur ? Horloge ou fins de course en panne, tout est suspendu : une porte ouverte le reste, ce que l'[intention](INTENTION.md) refuse. Avec une horloge en panne, la lumière pourrait encore commander la fermeture. Le démarrage et l'acquittement sont tranchés ([journal](DECISIONS.md)), sauf une horloge encore figée : acquittée, elle peut faire suivre son heure à la porte jusqu'au retour de l'erreur | l'auteur |
 | **Q11** — Que faire si un obstacle empêche la fermeture à l'heure maximum ? Les nouveaux essais cessent avec cette minute ; si le capteur de lumière est éclairé ou en alerte, la porte reste entrouverte jusqu'au matin | l'auteur |
-| **Q12** — Que montrer pendant une alerte ? Son message cache `ERR OBSTACLE` et la temporisation, et l'écran, une fois allumé, ne s'éteint plus avant l'acquittement. La porte bouge désormais pendant une alerte : un obstacle y passe inaperçu à l'écran | l'auteur |
-| **Q15** — Corriger les quatre avertissements du compilateur, puis les rendre bloquants comme dans mamoon et almanach ? Liste : [retour 0003](../retours/0003-retour-platformio.md) | l'auteur |
+| **Q12** — Que montrer pendant une alerte ? Son message cache `ERR OBSTACLE` et la temporisation, et l'écran, une fois allumé, ne s'éteint plus avant l'acquittement. La porte bouge désormais pendant une alerte : un obstacle y passe inaperçu à l'écran | [brief 0004](briefs/0004-ecran-alerte.md) |
+| **Q15** — Corriger les quatre avertissements du compilateur, puis les rendre bloquants comme dans mamoon et almanach ? Liste : [retour 0003](../retours/0003-retour-platformio.md) | [brief 0004](briefs/0004-ecran-alerte.md) |
+| **Q16** — La porte ouverte redescend de quelques centimètres sous son poids, et libère la fin de course haute (observé par l'auteur, le 2026-12-23). Dans le simulateur, le programme s'en accommode : il se souvient que la porte est ouverte. Mais si elle descendait jusqu'en bas en journée, rien ne le signalerait. S'arrête-t-elle toujours d'elle-même, même après plusieurs heures ? | l'auteur, qui a la porte sous les yeux |
 
 ## Idées d'évolution
 

@@ -25,6 +25,24 @@
 
 ---
 
+## 2026-12-23 — L'écran montre la porte pendant une alerte
+
+**Contexte** — Une alerte ne suspend plus la porte, mais son message cachait un
+obstacle et une fermeture en préparation.
+
+**Choix** — L'alerte tient sur la première ligne ; la seconde garde l'état de la
+porte, où un obstacle passe toujours devant la temporisation, même sans alerte.
+L'écran s'éteint comme d'habitude, sauf obstacle. Dans le même lot, les
+avertissements du compilateur deviennent bloquants.
+
+**Raison** — [INTENTION](INTENTION.md) : une panne se voit.
+
+**Détail** — brief 0004.
+
+**Statut** — Actif.
+
+---
+
 ## 2026-12-23 — Le projet passera à PlatformIO
 
 **Contexte** — Le programme se compile avec l'IDE Arduino, sans version fixe des
