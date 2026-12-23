@@ -12,6 +12,7 @@
 #include <EEPROM.h>
 #include <RTClib.h>
 
+#include "bascules.h"
 #include "rotary_encoder.h"
 #include "simulateur.h"
 
@@ -19,6 +20,7 @@
 void setup();
 void loop();
 extern uint8_t erreurActuelle;
+DateTime heureLocale();
 
 namespace {
 
@@ -1280,11 +1282,19 @@ void p26() {
 
 // --- Brief 0006 -----------------------------------------------------------
 
-[[maybe_unused]] void demarrerDate(int annee, int mois, int jour, int heure, int minute) {
+void demarrerDate(int annee, int mois, int jour, int heure, int minute) {
   sim::reglerDate(annee, mois, jour, heure, minute);
   setup();
   sim::msMoteur = 0;
 }
+
+void heureOuverture7h42() {
+  EEPROM.write(0, 7);
+  EEPROM.write(1, 42);
+}
+
+// L'heure que montre l'écran, ou rien s'il montre autre chose.
+std::string heureVue() { return estHeure() ? sim::ecran[0].substr(0, 5) : ""; }
 
 // Basse collée à 18 h, erreur acquittée, puis basse libérée à 20 h.
 void collageAcquitte() {
@@ -1313,6 +1323,91 @@ void h0_verification() {
   collageAcquitte();
   estFermee("à 23 h 15");
 }
+
+void h1() {
+  auto local = [](int annee, int mois, int jour, int heure, int minute, int attendue) {
+    sim::reglerDate(annee, mois, jour, heure, minute);
+    const DateTime t = heureLocale();
+    return t.hour() == attendue && t.minute() == minute && t.day() == jour;
+  };
+  int fautes = 0;
+  for (const Bascule &b : BASCULES) {
+    fautes += !local(b.annee, 3, b.mars, 1, 59, 1) + !local(b.annee, 3, b.mars, 2, 0, 3) +
+              !local(b.annee, 10, b.octobre, 1, 59, 2) + !local(b.annee, 10, b.octobre, 2, 0, 2);
+  }
+  verifie(fautes == 0, "aucun écart à la table (vu " + std::to_string(fautes) + ")");
+}
+
+void h2_juillet() {
+  heureOuverture7h42();
+  demarrerDate(2027, 7, 1, 6, 0);
+  jusqua(6, 41);
+  fermee("à 6 h 41 à l'horloge");
+  jusqua(6, 42, -1, 30);
+  ouverte("à 6 h 42 à l'horloge");
+}
+
+void h2_decembre() {
+  heureOuverture7h42();
+  demarrerDate(2027, 12, 1, 6, 0);
+  jusqua(7, 41);
+  fermee("à 7 h 41");
+  jusqua(7, 42, -1, 30);
+  ouverte("à 7 h 42");
+}
+
+// Les heures successives de l'écran, gardé allumé, jusqu'à l'instant donné.
+std::vector<std::string> heuresAffichees(int heure, int minute) {
+  std::vector<std::string> vues;
+  const uint32_t fin = heure * 3600 + minute * 60;
+  while (heureSimulee() % 86400 < fin) {
+    derniereActivite = millis();
+    allumerLCD();
+    loop();
+    const std::string h = heureVue();
+    if (!h.empty() && (vues.empty() || vues.back() != h)) vues.push_back(h);
+  }
+  return vues;
+}
+
+void changementDHeure(int mois, int jour, int depart, const std::string &avant, const std::string &apres) {
+  demarrerDate(2027, mois, jour, depart, 30);
+  jusqua(1, 58);
+  const std::vector<std::string> vues = heuresAffichees(2, 2);
+  bool saut = false;
+  for (size_t i = 1; i < vues.size(); ++i) saut = saut || (vues[i - 1] == avant && vues[i] == apres);
+  verifie(saut, "l'écran passe de " + avant + " à " + apres);
+  fermee("après le changement d'heure");
+  verifie(sim::msMoteur == 0, "la porte n'a pas bougé");
+  jusqua(12, 0);
+  ouverte("à midi");
+  verifie(sim::msMoteur <= sim::COURSE_MS + 100, "ouverte une seule fois");
+}
+
+void h3_mars() { changementDHeure(3, 27, 23, "01:59", "03:00"); }
+void h3_octobre() { changementDHeure(10, 30, 22, "02:59", "02:00"); }
+
+void h4() {
+  heureMaximum(23, 0);
+  demarrerDate(2027, 7, 1, 22, 30);
+  fermee("à la fin de setup()");
+}
+
+void h12_2031() {
+  demarrer(12, 0, 2031);
+  tourner(5000);
+  aucunCode();
+  ouverte("à midi");
+}
+
+void annee_refusee(int annee) {
+  demarrer(12, 0);
+  sim::changerAnnee(annee);
+  tourner(1000);
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT");
+}
+void h12_2100() { annee_refusee(2100); }
+void h12_2000() { annee_refusee(2000); }
 
 struct Cas {
   const char *critere;
@@ -1412,6 +1507,15 @@ const Cas CAS[] = {
   {"P26", "temporisation à cheval sur 23 h", p26},
   {"H0", "collage acquitté, deux contacts actifs", h0_contacts},
   {"H0", "collage acquitté, basse vérifiée", h0_verification},
+  {"H1", "bascules de 2025 à 2099", h1},
+  {"H2", "ouverture un 1er juillet", h2_juillet},
+  {"H2", "ouverture un 1er décembre", h2_decembre},
+  {"H3", "nuit du passage à l'heure d'été", h3_mars},
+  {"H3", "nuit du passage à l'heure d'hiver", h3_octobre},
+  {"H4", "démarrage d'été à 23 h 30", h4},
+  {"H12", "année 2031", h12_2031},
+  {"H12", "année 2100", h12_2100},
+  {"H12", "année 2000", h12_2000},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 

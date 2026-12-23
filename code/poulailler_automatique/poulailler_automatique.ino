@@ -220,8 +220,32 @@ long readVcc() {
 // ============================================================================
 // HEURE / TIME
 // ============================================================================
+// L'horloge garde l'heure d'hiver (UTC + 1) toute l'année. Tout ce qui décide ou
+// affiche prend l'heure locale ; la surveillance de l'horloge, l'heure brute.
 bool anneeRTCValide(int annee) {
-  return annee >= 2025 && annee <= 2030;
+  return annee >= 2025 && annee <= 2099;
+}
+
+// L'été va du dernier dimanche de mars à 2 h au dernier dimanche d'octobre à
+// 2 h, ces deux heures étant lues en heure d'hiver.
+bool heureEte(const DateTime &hiver) {
+  uint8_t mois = hiver.month();
+  if (mois < 3 || mois > 10) return false;
+  if (mois > 3 && mois < 10) return true;
+  
+  // Mars et octobre ont 31 jours ; dayOfTheWeek() vaut 0 le dimanche
+  uint8_t dernierDimanche = 31 - DateTime(hiver.year(), mois, 31).dayOfTheWeek();
+  bool apres = hiver.day() > dernierDimanche ||
+               (hiver.day() == dernierDimanche && hiver.hour() >= 2);
+  return mois == 3 ? apres : !apres;
+}
+
+DateTime heureLocale() {
+  DateTime maintenant = rtc.now();
+  if (heureEte(maintenant)) {
+    return DateTime(maintenant.unixtime() + 3600);
+  }
+  return maintenant;
 }
 
 // De l'heure maximum de fermeture à l'heure d'ouverture, à la minute. Si les
@@ -352,7 +376,7 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   
   // La porte reste fermée pendant les heures de nuit, ou si l'heure n'est pas
   // fiable. L'ouverture du matin se fait alors par la logique automatique.
-  DateTime maintenant = rtc.now();
+  DateTime maintenant = heureLocale();
   if (!heureFiable(maintenant, horlogeFigee) ||
       heuresDeNuit(maintenant.hour(), maintenant.minute())) {
     Serial.println(F("Nuit ou heure non fiable: porte laissée fermée"));
@@ -469,7 +493,7 @@ void setup() {
 // LOOP
 // ============================================================================
 void loop() {
-  DateTime maintenant = rtc.now();
+  DateTime maintenant = heureLocale();
   
   // Mise à jour encodeur rotatif
   updateRotaryEncoder();
@@ -612,7 +636,7 @@ void reprendreApresErreur(uint8_t erreurEffacee) {
   bool basActif = (digitalRead(FIN_COURSE_BAS) == LOW);
   bool horlogeFigee = (erreurEffacee == ERREUR_RTC_FIGE);
   
-  DateTime maintenant = rtc.now();
+  DateTime maintenant = heureLocale();
   bool nuit = heureFiable(maintenant, horlogeFigee) &&
               heuresDeNuit(maintenant.hour(), maintenant.minute());
   
@@ -747,7 +771,7 @@ void verifierCapteurLuminosite() {
   static bool test_en_cours = false;
   static bool premiere_lecture_nulle = false;
   
-  DateTime maintenant = rtc.now();
+  DateTime maintenant = heureLocale();
   int heure = maintenant.hour();
   int minute = maintenant.minute();
   int seconde = maintenant.second();

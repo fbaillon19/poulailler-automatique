@@ -33,5 +33,7 @@ void arreterSurObstacle();
 void abandonnerFermeture();
 bool porteRemonte();
 void gererRemontee();
+bool heureEte(const DateTime &hiver);
+DateTime heureLocale();
 
 #include "../poulailler_automatique/poulailler_automatique.ino"
