@@ -271,3 +271,11 @@ et après le brief) :
 
 Couper et remettre le courant, contacts réparés, relance la calibration (lu dans
 le code).
+
+### 2026-12-23, clôture du retour
+
+L'auteur confirme que le bug décrit à la passe précédente est celui qu'il a
+observé (« C'est bien ça, tu peux clore le retour »).
+
+État final : E1 à E18 et M1 à M3 satisfaits. Le bug des deux fins de course
+reste ouvert, pour un prochain brief. La clôture du brief revient à Cowork.
