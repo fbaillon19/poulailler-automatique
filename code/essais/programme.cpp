@@ -24,5 +24,6 @@ void redescendreEtSignaler(unsigned long montee);
 void leverErreurFinDeCourse();
 void surveillerPosition();
 void relireBas();
+void gererNuitSansHorloge();
 
 #include "../poulailler_automatique/poulailler_automatique.ino"

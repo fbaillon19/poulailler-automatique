@@ -178,6 +178,11 @@ unsigned long dernierAlternanceLCD = 0;
 DateTime derniere_datetime_rtc;
 unsigned long derniere_verification_rtc = 0;
 bool rtc_verification_initialisee = false;
+bool horlogeAbsente = false;          // rtc.begin() a échoué au démarrage
+
+// Horloge en panne : la lumière seule ferme la porte
+unsigned long debutNuitSansHorloge = 0;
+bool nuitSansHorloge = false;
 
 // ============================================================================
 // FONCTION LECTURE TENSION / VCC READING FUNCTION
@@ -217,7 +222,8 @@ bool heuresDeNuit(int heure, int minute) {
 // L'heure n'est pas fiable si l'horloge a perdu son alimentation, si son année
 // est aberrante, ou si elle vient d'être trouvée figée.
 bool heureFiable(DateTime maintenant, bool horlogeFigee) {
-  return !horlogeFigee && !rtc.lostPower() && anneeRTCValide(maintenant.year());
+  return !horlogeAbsente && !horlogeFigee && !rtc.lostPower() &&
+         anneeRTCValide(maintenant.year());
 }
 
 // ============================================================================
@@ -382,12 +388,14 @@ void setup() {
   lcd.print(F("Init RTC...     "));
   
   // Initialisation RTC
+  // Sans horloge, le programme continue : la lumière peut encore fermer
   if (!rtc.begin()) {
+    horlogeAbsente = true;
     lcd.clear();
     lcd.setCursor(0, 0);
     lcd.print(F("ERREUR RTC!"));
     Serial.println(F("RTC non trouvé !"));
-    while (1);
+    delay(2000);
   }
   
   // Charger paramètres EEPROM
@@ -530,6 +538,10 @@ void loop() {
       }
     }
   }
+  
+  // Horloge en panne : le reste de l'automatique est suspendu, pas la fermeture
+  // à la nuit
+  gererNuitSansHorloge();
   
   // Surveillance du moteur : à chaque passage, même pendant les réglages, une
   // erreur ou une alerte. Un mouvement commencé se termine toujours.
@@ -758,8 +770,8 @@ void verifierRTC() {
     return;
   }
   
-  // Année aberrante
-  if (!anneeRTCValide(maintenant.year())) {
+  // Année aberrante, ou horloge absente, quelle que soit l'année lue
+  if (horlogeAbsente || !anneeRTCValide(maintenant.year())) {
     if (erreurActuelle != ERREUR_RTC_ABERRANT) {
       Serial.print(F("ERREUR: RTC année aberrante ("));
       Serial.print(maintenant.year());
@@ -1263,6 +1275,28 @@ void gererMouvementPorte() {
 // ============================================================================
 // GESTION LUMINOSITÉ
 // ============================================================================
+// Horloge en panne : une porte crue ouverte se ferme quand la lumière reste sous
+// le seuil pendant toute la temporisation, sans regarder l'heure, même après un
+// obstacle. Elle ne se rouvre pas seule.
+void gererNuitSansHorloge() {
+  bool concerne = modeActuel == MODE_NORMAL &&
+                  (erreurActuelle == ERREUR_RTC_ABERRANT ||
+                   erreurActuelle == ERREUR_RTC_FIGE) &&
+                  porteOuverte &&
+                  (etatActuel == ARRET || etatActuel == ERREUR_OBSTACLE);
+  
+  if (!concerne || analogRead(CAPTEUR_LUMIERE) >= seuilLumiere) {
+    nuitSansHorloge = false;
+  } else if (!nuitSansHorloge) {
+    nuitSansHorloge = true;
+    debutNuitSansHorloge = millis();
+  } else if (millis() - debutNuitSansHorloge >= tempoFermetureMinutes * 60000UL) {
+    Serial.println(F("Nuit sans horloge - Fermeture"));
+    nuitSansHorloge = false;
+    fermerPorte();
+  }
+}
+
 void gererFermetureLumiere(int valeurLumiere, int heure, int minute) {
   if (!porteOuverte || heure <= heureOuverture) {
     lumiereFaibleDetectee = false;

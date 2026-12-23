@@ -941,6 +941,48 @@ void p7() {
   attendreErreur(CAPTEURS_INCOHERENTS, 40000);
 }
 
+void p9() {
+  demarrerAuteur(12, 0);
+  sim::changerAnnee(2000);
+  tourner(1000);
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT");
+  jusqua(18, 0, RTC_ABERRANT);
+  estOuverte("à 18 h");
+  sim::lumiere = BASSE;
+  minutes(5);
+  estOuverte("5 min après la lumière basse");
+  minutes(7);
+  estFermee("12 min après la lumière basse");
+  sim::lumiere = 800;
+  tourner(12 * 3600000UL);
+  estFermee("12 h après le retour de la lumière");
+  verifie(erreurActuelle == RTC_ABERRANT, "l'erreur est là");
+}
+
+void p10() {
+  demarrerAuteur(12, 0);
+  sim::figerHorloge();
+  attendreErreur(RTC_FIGE, 300000);
+  sim::lumiere = BASSE;
+  minutes(12);
+  estFermee("12 min après");
+}
+
+void p11() {
+  sim::horlogeAbsente = true;
+  demarrerAuteur(12, 0);
+  estFermee("à la fin de setup()");
+  tourner(1000);
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT");
+  allumerEcran();
+  appuiBref();
+  tourner(15000);
+  estOuverte("après un appui bref");
+  sim::lumiere = BASSE;
+  minutes(12);
+  estFermee("12 min après la lumière basse");
+}
+
 void p14() {
   demarrerAuteur(12, 0);
   sim::tensionMv = 4000;
@@ -972,6 +1014,34 @@ void p16() {
   sim::lumiere = BASSE;
   jusqua(16, 30);
   estFermee("à 16 h 30");
+}
+
+void gardeLaPlace() {
+  sim::msMoteur = 0;
+  sim::lumiere = BASSE;
+  tourner(3600000UL);
+  verifie(erreurActuelle == FIN_COURSE_HS, "l'erreur de fin de course garde la place");
+  moteurJamaisLance();
+}
+
+void p17_capteur_puis_horloge() {
+  demarrerAuteur(1, 0, 0);
+  allumerEcran();
+  appuiBref();
+  tourner(10000);
+  sim::basColle = true;
+  attendreErreur(FIN_COURSE_HS, 40000);
+  sim::changerAnnee(2000);
+  gardeLaPlace();
+}
+
+void p17_horloge_puis_capteur() {
+  demarrerAuteur(12, 0);
+  sim::changerAnnee(2000);
+  tourner(10000);
+  sim::basColle = true;
+  attendreErreur(FIN_COURSE_HS, 40000);
+  gardeLaPlace();
 }
 
 void p23() {
@@ -1077,9 +1147,14 @@ const Cas CAS[] = {
   {"P5", "acquittement, basse décollée", p5_decollee},
   {"P6", "une poule sur la basse", p6},
   {"P7", "haute collée, porte fermée", p7},
+  {"P9", "année 2000 : la lumière ferme", p9},
+  {"P10", "horloge figée : la lumière ferme", p10},
+  {"P11", "horloge absente au démarrage", p11},
   {"P14", "basse collée pendant une alerte", p14},
   {"P15", "ouverture bloquée le matin", p15},
   {"P16", "haute muette", p16},
+  {"P17", "fin de course puis horloge", p17_capteur_puis_horloge},
+  {"P17", "horloge puis fin de course", p17_horloge_puis_capteur},
   {"P23", "basse active 0,3 s pendant la descente", p23},
   {"P24", "appui bref, basse collée", p24},
   {"P25", "haute collée, porte ouverte", p25},
