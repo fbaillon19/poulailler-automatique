@@ -98,7 +98,9 @@ relit les fins de course :
 - la porte est en haut ou en bas : elle ne bouge pas ; mais en haut, entre l'heure
   maximum de fermeture et l'heure d'ouverture, elle se ferme ;
 - aucune fin de course n'est active : la porte refait la vérification du
-  démarrage ;
+  démarrage. C'est le cas courant porte ouverte sur l'installation de l'auteur, où
+  la porte redescend de quelques centimètres une fois en haut : en journée, elle se
+  ferme donc, puis se rouvre ;
 - la panne est toujours là : l'erreur revient.
 
 Une porte en bas en pleine journée attend un appui bref, ou l'ouverture du
