@@ -88,6 +88,8 @@ extern void eteindreLCD();
 extern void ouvrirPorte();
 extern void fermerPorte();
 extern void sauvegarderParametres();
+extern bool erreurEnCours();
+extern void reprendreApresErreur(uint8_t erreurEffacee);
 
 // ============================================================================
 // FONCTIONS PUBLIQUES / PUBLIC FUNCTIONS

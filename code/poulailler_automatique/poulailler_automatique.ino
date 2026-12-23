@@ -206,10 +206,18 @@ bool heuresDeNuit(int heure, int minute) {
   return t >= fermeture && t < ouverture;
 }
 
+// L'heure n'est pas fiable si l'horloge a perdu son alimentation, si son année
+// est aberrante, ou si elle vient d'être trouvée figée.
+bool heureFiable(DateTime maintenant, bool horlogeFigee) {
+  return !horlogeFigee && !rtc.lostPower() && anneeRTCValide(maintenant.year());
+}
+
 // ============================================================================
 // CALIBRATION PORTE AU DÉMARRAGE / STARTUP DOOR CALIBRATION
 // ============================================================================
-void calibrerPorteDemarrage() {
+// Appelée au démarrage, et après l'acquittement d'une erreur quand les fins de
+// course ne disent pas où est la porte.
+void calibrerPorteDemarrage(bool horlogeFigee) {
   Serial.println(F("=== CALIBRATION PORTE AU DÉMARRAGE ==="));
   lcd.clear();
   lcd.setCursor(0, 0);
@@ -255,7 +263,7 @@ void calibrerPorteDemarrage() {
   // La porte reste fermée pendant les heures de nuit, ou si l'heure n'est pas
   // fiable. L'ouverture du matin se fait alors par la logique automatique.
   DateTime maintenant = rtc.now();
-  if (rtc.lostPower() || !anneeRTCValide(maintenant.year()) ||
+  if (!heureFiable(maintenant, horlogeFigee) ||
       heuresDeNuit(maintenant.hour(), maintenant.minute())) {
     porteOuverte = false;
     Serial.println(F("Nuit ou heure non fiable: porte laissée fermée"));
@@ -346,7 +354,7 @@ void setup() {
   }
   
   // CALIBRATION PORTE AU DÉMARRAGE
-  calibrerPorteDemarrage();
+  calibrerPorteDemarrage(false);
   
   // Si erreur critique lors calibration, bloquer
   if (erreurActuelle >= 1 && erreurActuelle <= 9) {
@@ -491,6 +499,43 @@ void loop() {
 // puis alerte de tension. Un code n'en remplace jamais un plus prioritaire.
 bool erreurEnCours() {
   return erreurActuelle >= 1 && erreurActuelle <= 9;
+}
+
+// Après l'acquittement d'une erreur : savoir de nouveau où est la porte.
+// L'erreur est déjà effacée et l'automatique réactivée, pour que la calibration
+// puisse lever une nouvelle erreur.
+void reprendreApresErreur(uint8_t erreurEffacee) {
+  // Sortie des réglages, sans les enregistrer
+  if (modeActuel != MODE_NORMAL) {
+    modeActuel = MODE_NORMAL;
+    lcd.clear();
+  }
+  
+  // Un mouvement en cours se termine sous la surveillance normale
+  if (etatActuel == OUVERTURE || etatActuel == FERMETURE) {
+    return;
+  }
+  
+  bool hautActif = (digitalRead(FIN_COURSE_HAUT) == LOW);
+  bool basActif = (digitalRead(FIN_COURSE_BAS) == LOW);
+  bool horlogeFigee = (erreurEffacee == ERREUR_RTC_FIGE);
+  
+  DateTime maintenant = rtc.now();
+  bool nuit = heureFiable(maintenant, horlogeFigee) &&
+              heuresDeNuit(maintenant.hour(), maintenant.minute());
+  
+  // Une seule fin de course active : elle dit où est la porte. Sauf porte en
+  // haut pendant les heures de nuit, qu'il faut fermer.
+  if (hautActif != basActif && !(hautActif && nuit)) {
+    porteOuverte = hautActif;
+    etatActuel = ARRET;
+    return;
+  }
+  
+  // Aucune ou deux actives, ou porte ouverte la nuit
+  calibrerPorteDemarrage(horlogeFigee);
+  lcd.clear();
+  derniereActivite = millis();
 }
 
 void gererErreurs() {

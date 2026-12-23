@@ -373,9 +373,17 @@ void repareeEtOuverte() {
   sansReglages();
   moteurJamaisLance();
   verifie(porteOuverte, "porteOuverte vrai");
+  jusqua(17, 0);
   sim::lumiere = 0;
   jusqua(17, 20);
   fermee("à 17 h 20");
+}
+
+void a1() {
+  demarrerBasseCollee(12);
+  sim::basColle = false;
+  acquitter();
+  repareeEtOuverte();
 }
 
 void a2() {
@@ -395,11 +403,50 @@ void a2() {
   ouverte("à 7 h 02");
 }
 
+void a3() {
+  sim::deuxFinsDeCourse = true;
+  demarrer(12, 0);
+  const unsigned long t = acquitter();
+  tournerDepuis(t, 2000);
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "ERREUR_CAPTEURS_INCOHERENTS");
+  moteurJamaisLance();
+  sansReglages();
+}
+
 // Porte bloquée à mi-course dès la mise sous tension.
 void demarrerBloquee(int heure) {
   sim::porteBloquee = true;
   demarrer(heure, 0);
   verifie(erreurActuelle == FIN_COURSE_HS, "ERREUR_CAPTEUR_FIN_COURSE_HS");
+}
+
+void a4() {
+  demarrerBloquee(12);
+  sim::porteBloquee = false;
+  tournerDepuis(acquitter(), 20000);
+  ouverte("20 s après");
+  aucunCode();
+}
+
+void a5() {
+  demarrerBloquee(2);
+  sim::porteBloquee = false;
+  tournerDepuis(acquitter(), 20000);
+  fermee("20 s après");
+  jusqua(6, 59);
+  fermee("à 6 h 59");
+  jusqua(7, 2);
+  ouverte("à 7 h 02");
+}
+
+void a6() {
+  demarrerBloquee(12);
+  tournerDepuis(acquitter(), 35000);
+  verifie(sim::msMoteur >= 30000 && sim::msMoteur <= 30100,
+          "moteur en marche 30 s (constaté " + std::to_string(sim::msMoteur) + " ms)");
+  verifie(erreurActuelle == FIN_COURSE_HS, "ERREUR_CAPTEUR_FIN_COURSE_HS");
+  verifie(!sim::moteurEnMarche(), "moteur arrêté");
+  verifie(!modeAutomatiqueActif, "modeAutomatiqueActif faux");
 }
 
 void a7() {
@@ -466,6 +513,56 @@ void a10() {
   sansReglages();
 }
 
+void a11() {
+  demarrerBasseCollee(12);
+  sim::changerAnnee(2000);
+  loop();
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT remplace l'erreur");
+  sim::changerAnnee(2026);
+  sim::basColle = false;
+  acquitter();
+  repareeEtOuverte();
+}
+
+void a12() {
+  demarrerBasseCollee(2);
+  sim::basColle = false;
+  tournerDepuis(acquitter(), 20000);
+  fermee("20 s après");
+  jusqua(6, 59);
+  fermee("à 6 h 59");
+  jusqua(7, 2);
+  ouverte("à 7 h 02");
+}
+
+// L'horloge reste figée après l'acquittement.
+void a13() {
+  demarrer(12, 0);
+  obstacleAMiCourse();
+  sim::figerHorloge();
+  attendreErreur(RTC_FIGE, 300000);
+  sim::porteBloquee = false;
+  tournerDepuis(acquitter(), 20000);
+  fermee("20 s après");
+  tourner(600000);
+  fermee("10 min plus tard");
+}
+
+void a14() {
+  demarrer(12, 0);
+  allumerEcran();
+  appuyer(1600);
+  verifie(modeActuel != MODE_NORMAL, "dans les réglages");
+  sim::changerAnnee(2000);
+  loop();
+  verifie(erreurActuelle == RTC_ABERRANT, "erreur d'horloge");
+  sim::changerAnnee(2026);
+  acquitter();
+  aucunCode();
+  sansReglages();
+  moteurJamaisLance();
+}
+
 void a15() {
   demarrer(12, 0);
   allumerEcran();
@@ -503,11 +600,20 @@ const Cas CAS[] = {
   {"E16", "heure maximum à 0 h 30, démarrage à 23 h", e16_apres_minuit_23h},
   {"E16", "heure maximum à 0 h 30, démarrage à 2 h", e16_apres_minuit_2h},
   {"E16", "heure maximum égale à l'ouverture, démarrage à 2 h", e16_egale_ouverture},
+  {"A1", "basse réparée, porte ouverte", a1},
   {"A2", "haute réparée, porte fermée", a2},
+  {"A3", "deux fins de course toujours actives", a3},
+  {"A4", "porte débloquée, de jour", a4},
+  {"A5", "porte débloquée, de nuit", a5},
+  {"A6", "porte toujours bloquée", a6},
   {"A7", "appui sur une alerte de tension", a7},
   {"A8", "obstacle conservé après une alerte", a8},
   {"A9", "appui de 3 s pendant une erreur", a9},
   {"A10", "acquittement pendant une fermeture", a10},
+  {"A11", "erreur d'horloge par-dessus les fins de course", a11},
+  {"A12", "basse réparée, de nuit", a12},
+  {"A13", "horloge figée : la porte reste fermée", a13},
+  {"A14", "erreur survenue dans les réglages", a14},
   {"A15", "sans code, les réglages s'ouvrent", a15},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
