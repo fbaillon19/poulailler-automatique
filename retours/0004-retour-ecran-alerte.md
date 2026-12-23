@@ -213,3 +213,11 @@ Aucun de ces points n'a été corrigé.
 ### 2026-12-23
 
 - La documentation est à mettre à jour par Cowork à la clôture.
+
+### 2026-12-23, seconde passe — intégration continue
+
+Branche poussée par l'auteur, à `2af2309`.
+[Exécution 51348461525](https://github.com/fbaillon19/poulailler-automatique/actions/runs/51348461525),
+lue par `gh run view --log` : trois travaux réussis ; programme 20 098 octets,
+`test_rtc` 11 876, `52 cas, 0 échec(s)`, `0 signalement(s)`. M1 reste en
+attente.
