@@ -1,11 +1,12 @@
 // Les essais, un par critère des briefs 0001 (E1 à E16) et
-// 0002 (A1 à A15), et 0004 (S1 à S13).
+// 0002 (A1 à A15), 0004 (S1 à S13) et 0005 (P1 à P26).
 //   essais            lance tous les cas, chacun dans un processus neuf
 //   essais <numéro>   lance un seul cas
 #include <cstdio>
 #include <cstdlib>
 #include <string>
 #include <vector>
+#include <unistd.h>
 
 #include <EEPROM.h>
 #include <RTClib.h>
@@ -38,6 +39,12 @@ std::string etat() {
                 t.hour(), t.minute(), t.second(), sim::positionMs, sim::COURSE_MS,
                 porteOuverte, sim::moteurEnMarche(), etatActuel, erreurActuelle,
                 sim::msContreButee / 1000.0);
+  if (sim::porteAuteur) {
+    std::snprintf(texte, sizeof texte,
+                  "%02d:%02d:%02d hauteur=%.1fcm porteOuverte=%d moteur=%d etat=%d erreur=%d",
+                  t.hour(), t.minute(), t.second(), sim::hauteurCm(), porteOuverte,
+                  sim::moteurEnMarche(), etatActuel, erreurActuelle);
+  }
   return texte;
 }
 
@@ -392,15 +399,10 @@ void a2() {
   demarrer(12, 0);
   verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "ERREUR_CAPTEURS_INCOHERENTS");
   sim::hautColle = false;
-  acquitter();
-  verifie(!porteOuverte, "porteOuverte faux");
-  moteurJamaisLance();
+  tournerDepuis(acquitter(), 25000);
+  ouverte("25 s après");
   sansReglages();
   aucunCode();
-  jusqua(6, 59);
-  fermee("à 6 h 59");
-  jusqua(7, 2);
-  ouverte("à 7 h 02");
 }
 
 void a3() {
@@ -517,7 +519,7 @@ void a11() {
   demarrerBasseCollee(12);
   sim::changerAnnee(2000);
   loop();
-  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT remplace l'erreur");
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "l'erreur de fins de course garde la place");
   sim::changerAnnee(2026);
   sim::basColle = false;
   acquitter();
@@ -805,6 +807,207 @@ void s13() {
   verifie(!sim::debordement, "rien au-delà de la 16e colonne");
 }
 
+// --- Brief 0005 -----------------------------------------------------------
+// La porte de l'auteur, et les deux délais maximaux à 6 s, son réglage.
+
+const uint8_t BASSE = 5;  // lumière basse, sans lever l'alerte de 13 h
+
+void demarrerAuteur(int heure, int minute, double cm = 25, int delaiFermeture = 6) {
+  sim::porteAuteur = true;
+  sim::placerPorte(cm);
+  EEPROM.write(9, 6);
+  EEPROM.write(10, delaiFermeture);
+  demarrer(heure, minute);
+}
+
+bool enBas() { return sim::hauteurCm() < 0.01; }
+
+// En haut, ou redescendue de 5 %.
+void estOuverte(const std::string &quand) {
+  verifie(sim::hauteurCm() >= 0.95 * sim::HAUT_CM - 0.01 && porteOuverte && !sim::moteurEnMarche() && etatActuel == ARRET,
+          "porte ouverte " + quand);
+}
+void estFermee(const std::string &quand) {
+  verifie(enBas() && !porteOuverte && !sim::moteurEnMarche() && etatActuel == ARRET,
+          "porte fermée " + quand);
+}
+bool erreurFinDeCourse() {
+  return erreurActuelle == CAPTEURS_INCOHERENTS || erreurActuelle == FIN_COURSE_HS;
+}
+void finDeCourseEnErreur() {
+  verifie(erreurFinDeCourse() && !sim::moteurEnMarche(),
+          "erreur de fin de course, moteur arrêté");
+}
+void minutes(int n) { tourner(n * 60000UL); }
+
+// Porte ouverte puis basse collée, jusqu'à l'erreur.
+void basseColleeEnErreur() {
+  tourner(10000);
+  sim::basColle = true;
+  attendreErreur(FIN_COURSE_HS, 40000);
+}
+
+void p1() {
+  demarrerAuteur(12, 0);
+  jusqua(14, 0);
+  sim::msMoteur = 0;
+  sim::basColle = true;
+  tourner(28000);
+  aucunCode();
+  tourner(5000);
+  verifie(erreurActuelle == FIN_COURSE_HS, "ERREUR_CAPTEUR_FIN_COURSE_HS");
+  moteurJamaisLance();
+}
+
+void p2() {
+  demarrerAuteur(12, 0);
+  jusqua(16, 0);
+  sim::lumiere = BASSE;
+  jusqua(16, 9, -1, 55);
+  sim::msMoteur = 0;
+  sim::basColle = true;
+  jusqua(16, 10, -1, 55);
+  verifie(erreurActuelle == FIN_COURSE_HS, "erreur dans la minute");
+  verifie(porteOuverte, "porteOuverte vrai");
+  moteurJamaisLance();
+}
+
+void p3_haut() {
+  sim::basColle = true;
+  demarrerAuteur(2, 0, 47.5);
+  minutes(2);
+  finDeCourseEnErreur();
+}
+
+void p3_bas() {
+  sim::basColle = true;
+  demarrerAuteur(2, 0, 0);
+  minutes(2);
+  finDeCourseEnErreur();
+  verifie(enBas(), "porte en bas à la fin");
+}
+
+void p4_nuit() {
+  demarrerAuteur(2, 0, 0);
+  minutes(2);
+  estFermee("à 2 h");
+  aucunCode();
+}
+
+void p4_jour() {
+  demarrerAuteur(12, 0, 0);
+  minutes(2);
+  estOuverte("à 12 h");
+  aucunCode();
+}
+
+void p5_collee() {
+  demarrerAuteur(12, 0);
+  basseColleeEnErreur();
+  acquitter();
+  attendreErreur(FIN_COURSE_HS, 40000);
+  verifie(!sim::moteurEnMarche(), "moteur arrêté");
+}
+
+void p5_decollee() {
+  demarrerAuteur(12, 0);
+  basseColleeEnErreur();
+  sim::basColle = false;
+  acquitter();
+  tourner(40000);
+  aucunCode();
+  estOuverte("après l'acquittement");
+}
+
+void p6() {
+  demarrerAuteur(12, 0);
+  tourner(10000);
+  sim::basColle = true;
+  tourner(60000);
+  verifie(erreurActuelle == FIN_COURSE_HS, "erreur après 60 s");
+  sim::basColle = false;
+  tourner(35000);
+  aucunCode();
+  jusqua(16, 0);
+  sim::lumiere = BASSE;
+  jusqua(16, 12);
+  estFermee("à 16 h 12");
+}
+
+void p7() {
+  demarrerAuteur(2, 0, 0);
+  estFermee("au départ");
+  sim::hautColle = true;
+  attendreErreur(CAPTEURS_INCOHERENTS, 40000);
+}
+
+void p14() {
+  demarrerAuteur(12, 0);
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  sim::basColle = true;
+  attendreErreur(FIN_COURSE_HS, 40000);
+}
+
+void p15() {
+  demarrerAuteur(2, 0, 0);
+  jusqua(7, 0, -1, 2);  // coincée en montant
+  sim::porteBloquee = true;
+  jusqua(7, 5);
+  sim::porteBloquee = false;
+  jusqua(16, 0);
+  sim::lumiere = BASSE;
+  jusqua(16, 30);
+  estFermee("à 16 h 30");
+}
+
+void p16() {
+  demarrerAuteur(2, 0, 0);
+  sim::hautMuet = true;
+  allumerEcran();
+  appuiBref();
+  tourner(10000);
+  verifie(etatActuel == ERREUR_OBSTACLE, "ERREUR_OBSTACLE");
+  jusqua(16, 0);
+  sim::lumiere = BASSE;
+  jusqua(16, 30);
+  estFermee("à 16 h 30");
+}
+
+void p23() {
+  demarrerAuteur(12, 0);
+  tourner(10000);
+  allumerEcran();
+  appuiBref();
+  tourner(1000);
+  sim::basColle = true;
+  tourner(300);
+  sim::basColle = false;
+  tourner(20000);
+  estFermee("20 s après");
+  aucunCode();
+}
+
+void p24() {
+  sim::basColle = true;
+  demarrerAuteur(12, 0, 0);
+  tourner(5000);
+  allumerEcran();
+  appuiBref();
+  tourner(15000);
+  estOuverte("après l'appui bref");
+}
+
+void p25() {
+  demarrerAuteur(12, 0);
+  tourner(10000);
+  sim::hautColle = true;
+  jusqua(16, 0);
+  sim::lumiere = BASSE;
+  jusqua(17, 0);
+  estFermee("le soir");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -864,6 +1067,22 @@ const Cas CAS[] = {
   {"S11", "alerte de lumière levée seule", s11},
   {"S12", "aucun effacement", s12},
   {"S13", "fin de temporisation", s13},
+  {"P1", "basse collée en journée", p1},
+  {"P2", "basse collée avant la fermeture", p2},
+  {"P3", "démarrage de nuit, basse collée, porte en haut", p3_haut},
+  {"P3", "démarrage de nuit, basse collée, porte en bas", p3_bas},
+  {"P4", "démarrage sain à 2 h", p4_nuit},
+  {"P4", "démarrage sain à 12 h", p4_jour},
+  {"P5", "acquittement, basse toujours collée", p5_collee},
+  {"P5", "acquittement, basse décollée", p5_decollee},
+  {"P6", "une poule sur la basse", p6},
+  {"P7", "haute collée, porte fermée", p7},
+  {"P14", "basse collée pendant une alerte", p14},
+  {"P15", "ouverture bloquée le matin", p15},
+  {"P16", "haute muette", p16},
+  {"P23", "basse active 0,3 s pendant la descente", p23},
+  {"P24", "appui bref, basse collée", p24},
+  {"P25", "haute collée, porte ouverte", p25},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 
@@ -873,6 +1092,7 @@ int main(int argc, char **argv) {
   if (argc > 1) {
     const int i = std::atoi(argv[1]);
     if (i < 0 || i >= NOMBRE) return 2;
+    alarm(10);  // un essai qui ne finit pas ne bloque pas les autres
     CAS[i].essai();
     std::printf("%s %-3s  %s\n%s", constats.empty() ? "OK   " : "ÉCHEC", CAS[i].critere,
                 CAS[i].titre, constats.c_str());

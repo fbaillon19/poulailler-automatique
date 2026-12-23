@@ -89,6 +89,8 @@ extern void ouvrirPorte();
 extern void fermerPorte();
 extern void sauvegarderParametres();
 extern bool erreurEnCours();
+extern bool erreurFinDeCourse();
+extern bool finDeCourseBasseActive();
 extern void reprendreApresErreur(uint8_t erreurEffacee);
 
 // ============================================================================

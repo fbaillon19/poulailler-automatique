@@ -243,6 +243,10 @@ static void onEncoderButtonClick() {
       } else {
         ouvrirPorte();
       }
+    } else if (erreurFinDeCourse() && finDeCourseBasseActive()) {
+      // De quoi libérer les poules sur place
+      Serial.println(F("  → Ouverture manuelle (capteur BAS actif)"));
+      ouvrirPorte();
     } else if (porteOuverte) {
       Serial.println(F("  → Fermeture manuelle"));
       fermerPorte();

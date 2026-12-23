@@ -3,6 +3,8 @@
 #include <Arduino.h>
 #include <RTClib.h>
 
+#include <algorithm>
+
 namespace {
 
 // Broches, d'après les constantes du programme
@@ -35,7 +37,35 @@ long jourDeDepart(int annee) {
 bool monte() { return sorties[MOTEUR_PIN1] == HIGH && sorties[MOTEUR_PIN2] == LOW; }
 bool descend() { return sorties[MOTEUR_PIN1] == LOW && sorties[MOTEUR_PIN2] == HIGH; }
 
+const double CORDE_CM = 80;
+double derouleCm = 25;   // corde déroulée ; au-delà de CORDE_CM, enroulée à l'envers
+double hauteur = 25;
+
+void avancerPorteAuteur(unsigned long ms) {
+  const double s = ms / 1000.0;
+  if (monte() || descend()) {
+    sim::msMoteur += ms;
+    if (!sim::porteBloquee) {
+      derouleCm += monte() ? -12.5 * s : sim::HAUT_CM / 3 * s;
+    }
+  } else if (derouleCm < 2.5 && !sim::porteBloquee) {
+    derouleCm = std::min(2.5, derouleCm + s);  // la porte s'affaisse
+  }
+  derouleCm = std::max(0.0, std::min(2 * CORDE_CM, derouleCm));
+  if (sim::porteBloquee) return;
+  const double libre = std::min(derouleCm, 2 * CORDE_CM - derouleCm);
+  double nouvelle = std::max(0.0, sim::HAUT_CM - libre);
+  if (hauteur >= sim::obstacleCm) nouvelle = std::max(nouvelle, sim::obstacleCm);
+  if (descend() && nouvelle > hauteur + 1e-9) sim::msMonteeEnDescente += ms;
+  hauteur = nouvelle;
+  sim::hauteurMaxCm = std::max(sim::hauteurMaxCm, hauteur);
+}
+
 void avancerPorte(unsigned long ms) {
+  if (sim::porteAuteur) {
+    avancerPorteAuteur(ms);
+    return;
+  }
   if (!monte() && !descend()) return;
   sim::msMoteur += ms;
   const unsigned long reste = monte() ? sim::COURSE_MS - sim::positionMs : sim::positionMs;
@@ -62,6 +92,18 @@ unsigned long effacements = 0;
 bool ledAllumee() { return sorties[LED_COUPURE] == HIGH; }
 bool basColle = false;
 bool horlogeAPerduLHeure = false;
+bool horlogeAbsente = false;
+bool hautMuet = false;
+bool basMuet = false;
+bool porteAuteur = false;
+double obstacleCm = 0;
+double hauteurMaxCm = 0;
+unsigned long msMonteeEnDescente = 0;
+void placerPorte(double cm) {
+  hauteur = cm;
+  derouleCm = HAUT_CM - cm;
+}
+double hauteurCm() { return hauteur; }
 unsigned long positionMs = COURSE_MS / 2;
 unsigned long msMoteur = 0;
 unsigned long msContreButee = 0;
@@ -90,10 +132,14 @@ void digitalWrite(int broche, int valeur) { sorties[broche] = valeur; }
 int digitalRead(int broche) {
   switch (broche) {
     case FIN_COURSE_HAUT:
-      return sim::deuxFinsDeCourse || sim::hautColle || sim::positionMs >= sim::COURSE_MS ? LOW
-                                                                          : HIGH;
+      if (sim::deuxFinsDeCourse || sim::hautColle) return LOW;
+      if (sim::hautMuet) return HIGH;
+      return (sim::porteAuteur ? hauteur >= sim::HAUT_CM - 0.001
+                               : sim::positionMs >= sim::COURSE_MS) ? LOW : HIGH;
     case FIN_COURSE_BAS:
-      return sim::deuxFinsDeCourse || sim::basColle || sim::positionMs == 0 ? LOW : HIGH;
+      if (sim::deuxFinsDeCourse || sim::basColle) return LOW;
+      if (sim::basMuet) return HIGH;
+      return (sim::porteAuteur ? hauteur <= 0.001 : sim::positionMs == 0) ? LOW : HIGH;
     case ENCODER_SW:
       return sim::appui ? LOW : HIGH;
     default:
@@ -126,6 +172,7 @@ uint16_t DateTime::year() const {
   return aa + ere * 400 + (mp >= 10);
 }
 
+bool RTC_DS3231::begin() { return !sim::horlogeAbsente; }
 bool RTC_DS3231::lostPower() { return sim::horlogeAPerduLHeure; }
 DateTime RTC_DS3231::now() {
   return DateTime(horlogeFigee ? heureFigee : debutHorloge + temps / 1000);

@@ -16,7 +16,7 @@ private:
 
 class RTC_DS3231 {
 public:
-  bool begin() { return true; }
+  bool begin();
   bool lostPower();
   DateTime now();
 };

@@ -15,6 +15,20 @@ extern bool deuxFinsDeCourse;      // les deux contacts actifs en permanence
 extern bool hautColle;             // contact haut actif quoi qu'il arrive
 extern bool basColle;              // contact bas actif quoi qu'il arrive
 extern bool horlogeAPerduLHeure;   // rtc.lostPower()
+extern bool horlogeAbsente;        // rtc.begin() échoue
+extern bool hautMuet;              // contact haut jamais actif
+extern bool basMuet;               // contact bas jamais actif
+
+// La porte de l'auteur (brief 0005) : course de 50 cm, 3 s en descente et 4 s en
+// montée, 80 cm de corde sur un tambour, et 5 % de redescente une fois en haut.
+// Sans porteAuteur : la porte de 8 s, sans corde. porteBloquee la coince.
+const double HAUT_CM = 50;
+extern bool porteAuteur;
+extern double obstacleCm;          // la porte ne descend pas dessous ; 0 : rien
+void placerPorte(double cm);
+double hauteurCm();
+extern double hauteurMaxCm;        // la plus haute atteinte, à remettre à zéro
+extern unsigned long msMonteeEnDescente;  // la porte monte, le moteur descendant
 
 // Mesures
 extern unsigned long positionMs;       // 0 = en bas, COURSE_MS = en haut

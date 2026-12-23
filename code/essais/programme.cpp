@@ -15,5 +15,14 @@ void gererMouvementPorte();
 void verifierCapteurLuminosite();
 void verifierRTC();
 void verifierTension();
+void lancerMoteur(bool monter);
+void lancerOuverture();
+void lancerFermeture();
+void attendreFinMouvement();
+bool verifierBasse();
+void redescendreEtSignaler(unsigned long montee);
+void leverErreurFinDeCourse();
+void surveillerPosition();
+void relireBas();
 
 #include "../poulailler_automatique/poulailler_automatique.ino"

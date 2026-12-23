@@ -72,6 +72,8 @@ const unsigned long TIMEOUT_REGLAGE = 30000;   // 30s timeout réglage
 const unsigned long INTERVAL_AFFICHAGE_MINUTE = 60000; // 1 min réveil LCD
 const unsigned long TIMEOUT_LCD = 30000;       // 30s avant extinction LCD
 const unsigned long INTERVALLE_RAFRAICHISSEMENT_LCD = 200; // 200ms rafraîchissement
+const unsigned long DELAI_CONTRADICTION = 30000;   // fin de course contre la position
+const unsigned long DELAI_RELECTURE_BAS = 1000;    // une poule sur la fin de course
 
 // Adresses EEPROM (nouvelles adresses pour v1.4.0)
 const int HEURE_OUVERTURE_ADDR = 0;         // Heure ouverture
@@ -155,12 +157,18 @@ unsigned long derniereActivite = 0;
 unsigned long dernierRafraichissementLCD = 0;
 
 // États porte
+// porteOuverte : vrai dès que la porte n'est plus certainement fermée. Vrai au
+// début d'une ouverture et de la calibration, faux quand la basse est atteinte.
 EtatPorte etatActuel = ARRET;
 unsigned long debutMouvementPorte = 0;
+bool relectureBas = false;            // moteur arrêté, la basse va être relue
+unsigned long debutRelectureBas = 0;
 
 // Gestion erreurs
 TypeErreur erreurActuelle = AUCUNE_ERREUR;
 bool modeAutomatiqueActif = true;
+// Erreur de fins de course née d'une contradiction : elle se lève seule
+bool erreurSeLeveSeule = false;
 
 // Affichage luminosité
 bool afficherLuminosite = false;
@@ -217,8 +225,56 @@ bool heureFiable(DateTime maintenant, bool horlogeFigee) {
 // ============================================================================
 // Appelée au démarrage, et après l'acquittement d'une erreur quand les fins de
 // course ne disent pas où est la porte.
+// Attend la fin du mouvement lancé, surveillé comme depuis loop().
+void attendreFinMouvement() {
+  while (etatActuel == OUVERTURE || etatActuel == FERMETURE) {
+    gererMouvementPorte();
+    delay(10);
+  }
+}
+
+// La basse seule est active : dit-elle vrai ? Monter jusqu'à ce qu'elle se
+// libère. Sinon, elle est collée : la porte revient où elle était, et l'erreur
+// se lève. Retourne true si elle disait vrai.
+bool verifierBasse() {
+  Serial.println(F("Vérification du capteur BAS..."));
+  lancerMoteur(true);
+  unsigned long debut = millis();
+  while (digitalRead(FIN_COURSE_BAS) == LOW &&
+         digitalRead(FIN_COURSE_HAUT) == HIGH &&
+         millis() - debut <= (unsigned long)timeoutOuverture * 1000) {
+    delay(10);
+  }
+  unsigned long montee = millis() - debut;
+  arreterMoteur();
+  
+  if (digitalRead(FIN_COURSE_BAS) == HIGH) {
+    return true;
+  }
+  redescendreEtSignaler(montee);
+  return false;
+}
+
+// Redescend autant de temps qu'on est monté, au plus le délai maximal de
+// fermeture, puis lève l'erreur : la basse est collée.
+void redescendreEtSignaler(unsigned long montee) {
+  unsigned long maximum = (unsigned long)timeoutFermeture * 1000;
+  unsigned long duree = montee < maximum ? montee : maximum;
+  lancerMoteur(false);
+  unsigned long debut = millis();
+  while (millis() - debut < duree) {
+    delay(10);
+  }
+  arreterMoteur();
+  Serial.println(F("ERREUR: Capteur BAS collé!"));
+  leverErreurFinDeCourse();
+}
+
 void calibrerPorteDemarrage(bool horlogeFigee) {
   Serial.println(F("=== CALIBRATION PORTE AU DÉMARRAGE ==="));
+  porteOuverte = true;  // on ne sait pas encore où elle est
+  erreurSeLeveSeule = false;
+  etatActuel = ARRET;
   lcd.clear();
   lcd.setCursor(0, 0);
   lcd.print(F("Calibration..."));
@@ -241,22 +297,21 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   // 2. Aller en position BAS
   lcd.setCursor(0, 1);
   lcd.print(F("Fermeture...    "));
-  Serial.println(F("Descente vers position BAS..."));
-  
-  digitalWrite(MOTEUR_PIN1, LOW);
-  digitalWrite(MOTEUR_PIN2, HIGH);
-  
-  unsigned long debut = millis();
-  while (digitalRead(FIN_COURSE_BAS) == HIGH) {
-    if (millis() - debut > (unsigned long)timeoutFermeture * 1000) {
-      Serial.println(F("ERREUR: Timeout fermeture lors calibration!"));
-      erreurActuelle = ERREUR_CAPTEUR_FIN_COURSE_HS;
-      arreterMoteur();
-      return;
-    }
-    delay(10);
+  if (basActif && !verifierBasse()) {
+    return;
   }
-  arreterMoteur();
+  if (basActif) {
+    delay(500);
+  }
+  Serial.println(F("Descente vers position BAS..."));
+  lancerFermeture();
+  attendreFinMouvement();
+  if (etatActuel == ERREUR_OBSTACLE) {
+    Serial.println(F("ERREUR: Timeout fermeture lors calibration!"));
+    etatActuel = ARRET;
+    erreurActuelle = ERREUR_CAPTEUR_FIN_COURSE_HS;
+    return;
+  }
   Serial.println(F("Position BAS atteinte"));
   delay(500);
   
@@ -265,7 +320,6 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   DateTime maintenant = rtc.now();
   if (!heureFiable(maintenant, horlogeFigee) ||
       heuresDeNuit(maintenant.hour(), maintenant.minute())) {
-    porteOuverte = false;
     Serial.println(F("Nuit ou heure non fiable: porte laissée fermée"));
     lcd.setCursor(0, 1);
     lcd.print(F("Reste fermee    "));
@@ -277,24 +331,16 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   lcd.setCursor(0, 1);
   lcd.print(F("Ouverture...    "));
   Serial.println(F("Montée vers position HAUT..."));
-  
-  digitalWrite(MOTEUR_PIN1, HIGH);
-  digitalWrite(MOTEUR_PIN2, LOW);
-  
-  debut = millis();
-  while (digitalRead(FIN_COURSE_HAUT) == HIGH) {
-    if (millis() - debut > (unsigned long)timeoutOuverture * 1000) {
-      Serial.println(F("ERREUR: Timeout ouverture lors calibration!"));
-      erreurActuelle = ERREUR_CAPTEUR_FIN_COURSE_HS;
-      arreterMoteur();
-      return;
-    }
-    delay(10);
+  lancerOuverture();
+  attendreFinMouvement();
+  if (etatActuel == ERREUR_OBSTACLE) {
+    Serial.println(F("ERREUR: Timeout ouverture lors calibration!"));
+    etatActuel = ARRET;
+    erreurActuelle = ERREUR_CAPTEUR_FIN_COURSE_HS;
+    return;
   }
-  arreterMoteur();
   Serial.println(F("Position HAUT atteinte"));
   
-  porteOuverte = true;
   Serial.println(F("=== CALIBRATION RÉUSSIE ==="));
   lcd.setCursor(0, 1);
   lcd.print(F("Calibr. OK      "));
@@ -526,18 +572,67 @@ void reprendreApresErreur(uint8_t erreurEffacee) {
   bool nuit = heureFiable(maintenant, horlogeFigee) &&
               heuresDeNuit(maintenant.hour(), maintenant.minute());
   
-  // Une seule fin de course active : elle dit où est la porte. Sauf porte en
-  // haut pendant les heures de nuit, qu'il faut fermer.
-  if (hautActif != basActif && !(hautActif && nuit)) {
-    porteOuverte = hautActif;
+  // La haute seule active dit que la porte est ouverte, sauf pendant les heures
+  // de nuit, où il faut la fermer. La basse seule ne suffit pas à la croire
+  // fermée : elle peut être collée, la calibration le vérifie.
+  if (hautActif && !basActif && !nuit) {
+    porteOuverte = true;
     etatActuel = ARRET;
     return;
   }
   
-  // Aucune ou deux actives, ou porte ouverte la nuit
+  // Tous les autres cas
   calibrerPorteDemarrage(horlogeFigee);
   lcd.clear();
   derniereActivite = millis();
+}
+
+bool finDeCourseBasseActive() {
+  return digitalRead(FIN_COURSE_BAS) == LOW;
+}
+
+bool erreurFinDeCourse() {
+  return erreurActuelle == ERREUR_CAPTEURS_INCOHERENTS ||
+         erreurActuelle == ERREUR_CAPTEUR_FIN_COURSE_HS;
+}
+
+// Passe avant toute autre erreur ou alerte.
+void leverErreurFinDeCourse() {
+  bool lesDeux = digitalRead(FIN_COURSE_HAUT) == LOW &&
+                 digitalRead(FIN_COURSE_BAS) == LOW;
+  erreurActuelle = lesDeux ? ERREUR_CAPTEURS_INCOHERENTS
+                           : ERREUR_CAPTEUR_FIN_COURSE_HS;
+  erreurSeLeveSeule = false;
+  modeAutomatiqueActif = false;
+  allumerLCD();
+}
+
+// À l'arrêt, une fin de course qui contredit la position connue pendant 30 s est
+// une erreur. Elle se lève seule quand la contradiction a cessé aussi longtemps.
+void surveillerPosition() {
+  static unsigned long depuis = 0;  // dernier passage sans rien à constater
+  bool hautActif = (digitalRead(FIN_COURSE_HAUT) == LOW);
+  bool basActif = (digitalRead(FIN_COURSE_BAS) == LOW);
+  bool contredite = porteOuverte ? basActif : hautActif;
+  
+  if (erreurFinDeCourse()) {
+    bool enMouvement = etatActuel == OUVERTURE || etatActuel == FERMETURE;
+    if (!erreurSeLeveSeule || enMouvement || contredite || (hautActif && basActif)) {
+      depuis = millis();
+    } else if (millis() - depuis >= DELAI_CONTRADICTION) {
+      Serial.println(F("Fins de course de nouveau cohérents"));
+      erreurActuelle = AUCUNE_ERREUR;
+      modeAutomatiqueActif = true;
+      lcd.clear();
+      derniereActivite = millis();
+    }
+  } else if (etatActuel != ARRET || !contredite) {
+    depuis = millis();
+  } else if (millis() - depuis >= DELAI_CONTRADICTION) {
+    Serial.println(F("ERREUR: fin de course contre la position de la porte"));
+    leverErreurFinDeCourse();
+    erreurSeLeveSeule = true;
+  }
 }
 
 void gererErreurs() {
@@ -546,6 +641,7 @@ void gererErreurs() {
   verifierCapteurLuminosite();
   verifierRTC();
   verifierTension();
+  surveillerPosition();
   gererLEDErreur();
 }
 
@@ -572,8 +668,10 @@ bool verifierCoherenceCapteurs() {
       
       // Toujours incohérent après 3s → ERREUR confirmée
       Serial.println(F("ERREUR: Capteurs incohérents confirmé (3s)"));
-      erreurActuelle = ERREUR_CAPTEURS_INCOHERENTS;
-      modeAutomatiqueActif = false;
+      if (!erreurFinDeCourse()) {
+        leverErreurFinDeCourse();
+        erreurSeLeveSeule = true;
+      }
       lcd.clear();
       return false;
       
@@ -654,6 +752,11 @@ void verifierCapteurLuminosite() {
 
 void verifierRTC() {
   DateTime maintenant = rtc.now();
+  
+  // Une erreur de fins de course passe avant : la position n'est pas connue
+  if (erreurFinDeCourse()) {
+    return;
+  }
   
   // Année aberrante
   if (!anneeRTCValide(maintenant.year())) {
@@ -1039,8 +1142,27 @@ void chargerParametresEEPROM() {
 // ============================================================================
 // FONCTIONS MOTEUR
 // ============================================================================
+void lancerMoteur(bool monter) {
+  digitalWrite(MOTEUR_PIN1, monter ? HIGH : LOW);
+  digitalWrite(MOTEUR_PIN2, monter ? LOW : HIGH);
+}
+
+void lancerOuverture() {
+  porteOuverte = true;  // dès maintenant, elle n'est plus certainement fermée
+  etatActuel = OUVERTURE;
+  debutMouvementPorte = millis();
+  lancerMoteur(true);
+}
+
+void lancerFermeture() {
+  etatActuel = FERMETURE;
+  debutMouvementPorte = millis();
+  relectureBas = false;
+  lancerMoteur(false);
+}
+
 void ouvrirPorte() {
-  if (!porteOuverte && (etatActuel == ARRET || etatActuel == ERREUR_OBSTACLE)) {
+  if (etatActuel == ARRET || etatActuel == ERREUR_OBSTACLE) {
     
     // VÉRIFICATION CAPTEURS AVANT mouvement
     if (!verifierCoherenceCapteurs()) {
@@ -1050,10 +1172,7 @@ void ouvrirPorte() {
     
     Serial.println(F(">>> OUVERTURE PORTE"));
     allumerLCD();
-    etatActuel = OUVERTURE;
-    debutMouvementPorte = millis();
-    digitalWrite(MOTEUR_PIN1, HIGH);
-    digitalWrite(MOTEUR_PIN2, LOW);
+    lancerOuverture();
   }
 }
 
@@ -1066,12 +1185,15 @@ void fermerPorte() {
       return;  // Ne pas fermer
     }
     
+    // Basse déjà active sur une porte crue ouverte : ne pas bouger, la
+    // surveillance de la position tranchera
+    if (etatActuel == ARRET && digitalRead(FIN_COURSE_BAS) == LOW) {
+      return;
+    }
+    
     Serial.println(F(">>> FERMETURE PORTE"));
     allumerLCD();
-    etatActuel = FERMETURE;
-    debutMouvementPorte = millis();
-    digitalWrite(MOTEUR_PIN1, LOW);
-    digitalWrite(MOTEUR_PIN2, HIGH);
+    lancerFermeture();
   }
 }
 
@@ -1079,6 +1201,24 @@ void arreterMoteur() {
   digitalWrite(MOTEUR_PIN1, LOW);
   digitalWrite(MOTEUR_PIN2, LOW);
   etatActuel = ARRET;
+}
+
+// La basse s'est activée : le moteur est arrêté, et elle est relue plus tard.
+// Une poule a pu la toucher ; la descente reprend alors, avec ce qui reste du
+// délai maximal.
+void relireBas() {
+  if (millis() - debutRelectureBas < DELAI_RELECTURE_BAS) {
+    return;
+  }
+  relectureBas = false;
+  if (digitalRead(FIN_COURSE_BAS) == LOW) {
+    Serial.println(F("Porte fermée (capteur BAS)"));
+    arreterMoteur();
+    porteOuverte = false;
+  } else {
+    debutMouvementPorte += millis() - debutRelectureBas;
+    lancerMoteur(false);
+  }
 }
 
 void gererMouvementPorte() {
@@ -1093,21 +1233,24 @@ void gererMouvementPorte() {
       else if (digitalRead(FIN_COURSE_HAUT) == LOW) {
         Serial.println(F("Porte ouverte (capteur HAUT)"));
         arreterMoteur();
-        porteOuverte = true;
       }
       break;
       
     case FERMETURE:
-      if (millis() - debutMouvementPorte > (unsigned long)timeoutFermeture * 1000) {
+      if (relectureBas) {
+        relireBas();
+      }
+      else if (millis() - debutMouvementPorte > (unsigned long)timeoutFermeture * 1000) {
         Serial.println(F("Timeout fermeture - Obstacle"));
         arreterMoteur();
         etatActuel = ERREUR_OBSTACLE;
         allumerLCD();
       }
       else if (digitalRead(FIN_COURSE_BAS) == LOW) {
-        Serial.println(F("Porte fermée (capteur BAS)"));
-        arreterMoteur();
-        porteOuverte = false;
+        digitalWrite(MOTEUR_PIN1, LOW);
+        digitalWrite(MOTEUR_PIN2, LOW);
+        relectureBas = true;
+        debutRelectureBas = millis();
       }
       break;
       
