@@ -216,3 +216,13 @@ Aucun de ces points n'a été corrigé ; tous sont lus dans le code, non essayé
   fermeture lors calibration` puis arrêt de l'automatique, attendu sans
   alimentation du moteur. Réglages conservés (ouverture 7 h 42, seuil 20).
 - M1 et M2 restent à faire.
+
+### 2026-12-23, troisième passe — critères M, clôture du retour
+
+| # | Résultat | Commande | Instrument | Sortie |
+|---|---|---|---|---|
+| M1 | satisfait | — | matériel, constaté par l'auteur | « M1 et M2 sont tous les deux corrects et fonctionnent tel qu'attendu. » |
+| M2 | satisfait | — | matériel, constaté par l'auteur | la même phrase |
+
+État final : A1 à A17, M1 et M2 satisfaits. La clôture du brief revient à
+Cowork.
