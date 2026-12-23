@@ -65,6 +65,11 @@ courant, puis sont perdues.
   Sur l'installation de l'auteur, il est à 20 (relevé le 2026-12-23).
 - **Temporisation** : l'allonger si les passages nuageux sont fréquents.
 
+- **Délai maximal de fermeture** : à peine plus que la descente réelle. Trop long, une
+  porte bloquée laisse la corde se dérouler toute, puis s'enrouler à l'envers, et la
+  porte remonte. Sur l'installation de l'auteur, la descente prend 3 s et la montée
+  4 s, pour une course de 50 cm et 80 cm de corde : **régler 6 s, pas davantage**.
+
 **L'heure de l'horloge ne se règle pas avec l'encodeur.** Il faut passer par le
 croquis d'essai [test_rtc](testing/test_codes/test_rtc/test_rtc.ino), puis
 téléverser de nouveau le programme :
