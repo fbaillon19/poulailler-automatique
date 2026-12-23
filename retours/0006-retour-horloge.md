@@ -52,7 +52,6 @@ cat > "$d/code/essais/avant.cpp" <<'FIN'
 #include <RTClib.h>
 int regleJour = 0, regleMois = 0, regleAnnee = 0, regleHeure = 0, regleMinute = 0;
 DateTime heureLocale() { return RTC_DS3231().now(); }
-bool horlogeAbsente = false;
 FIN
 cd "$d/code/essais"
 make build/programme.o build/rotary_encoder.o build/simulateur.o build/essais.o
