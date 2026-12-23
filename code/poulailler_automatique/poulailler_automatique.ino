@@ -435,8 +435,9 @@ void loop() {
     }
   }
   
-  // Logique automatique (seulement si mode actif et pas d'erreur)
-  if (modeActuel == MODE_NORMAL && modeAutomatiqueActif && erreurActuelle == AUCUNE_ERREUR) {
+  // Logique automatique (seulement si mode actif et pas d'erreur ; une alerte
+  // ne la suspend pas)
+  if (modeActuel == MODE_NORMAL && modeAutomatiqueActif && !erreurEnCours()) {
     if (millis() - dernierTimeCheck > 1000) {
       dernierTimeCheck = millis();
       
@@ -454,8 +455,11 @@ void loop() {
         ouvrirPorte();
       }
       
-      // Fermeture avec temporisation
-      gererFermetureLumiere(valeurLumiere, maintenant.hour(), maintenant.minute());
+      // Fermeture avec temporisation, sauf si le capteur de lumière est en
+      // alerte : seule reste alors la fermeture à l'heure max
+      if (erreurActuelle != ALERTE_CAPTEUR_LUMIERE) {
+        gererFermetureLumiere(valeurLumiere, maintenant.hour(), maintenant.minute());
+      }
       
       // Fermeture forcée à l'heure max configurée
       if (maintenant.hour() == heureMaxFermeture && 
@@ -483,6 +487,12 @@ void loop() {
 // ============================================================================
 // FONCTIONS GESTION ERREURS / ERROR MANAGEMENT FUNCTIONS
 // ============================================================================
+// Un seul code est gardé, avec cette priorité : erreur, puis alerte de lumière,
+// puis alerte de tension. Un code n'en remplace jamais un plus prioritaire.
+bool erreurEnCours() {
+  return erreurActuelle >= 1 && erreurActuelle <= 9;
+}
+
 void gererErreurs() {
   // Note: Vérification capteurs fin de course déplacée AVANT mouvement porte
   // (voir verifierCoherenceCapteurs() appelée dans ouvrirPorte/fermerPorte)
@@ -573,7 +583,7 @@ void verifierCapteurLuminosite() {
     
     if (lumiere == 0) {
       // Confirmé : capteur indique nuit à 13h → HS !
-      if (erreurActuelle != ALERTE_CAPTEUR_LUMIERE) {
+      if (erreurActuelle != ALERTE_CAPTEUR_LUMIERE && !erreurEnCours()) {
         Serial.println(F("ALERTE: Capteur luminosité HS confirmé (nuit à 13h)"));
         erreurActuelle = ALERTE_CAPTEUR_LUMIERE;
       }
@@ -638,7 +648,7 @@ void verifierTension() {
   if (millis() - derniere_verification_tension > 60000) {
     long vcc = readVcc();
     if (vcc < 4500) {
-      if (erreurActuelle != ALERTE_TENSION_FAIBLE) {
+      if (erreurActuelle == AUCUNE_ERREUR) {
         Serial.print(F("ALERTE: Tension faible ("));
         Serial.print(vcc);
         Serial.println(F("mV)"));

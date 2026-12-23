@@ -1,4 +1,4 @@
-// Les essais, un par critère du brief 0001.
+// Les essais, un par critère du brief 0001 (E1 à E16).
 //   essais            lance tous les cas, chacun dans un processus neuf
 //   essais <numéro>   lance un seul cas
 #include <cstdio>
@@ -242,6 +242,77 @@ void e9_perte() {
   ouverte("le lendemain à 7 h 02");
 }
 
+void e10() {
+  demarrer(12, 0);
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  jusqua(17, 0);
+  sim::lumiere = 0;
+  jusqua(17, 20);
+  fermee("à 17 h 20");
+}
+
+void e11() {
+  demarrer(12, 0);
+  jusqua(12, 30);
+  sim::lumiere = 0;
+  jusqua(13, 2);
+  verifie(erreurActuelle == ALERTE_LUMIERE, "alerte de lumière à 13 h 02");
+  jusqua(16, 20);
+  ouverte("à 16 h 20");
+  jusqua(23, 2);
+  fermee("à 23 h 02");
+}
+
+void e12() {
+  demarrer(12, 0);
+  jusqua(12, 30);
+  sim::lumiere = 0;
+  jusqua(13, 2);
+  verifie(erreurActuelle == ALERTE_LUMIERE, "alerte de lumière à 13 h 02");
+  sim::tensionMv = 4000;
+  jusqua(16, 20, ALERTE_LUMIERE);
+  ouverte("à 16 h 20");
+  jusqua(23, 2, ALERTE_LUMIERE);
+  fermee("à 23 h 02");
+}
+
+void e13() {
+  demarrer(12, 0);
+  jusqua(12, 0, -1, 30);
+  sim::changerAnnee(2000);
+  loop();
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT");
+  sim::tensionMv = 4000;
+  sim::msMoteur = 0;
+  jusqua(23, 2, RTC_ABERRANT);
+  verifie(sim::msMoteur == 0, "rien ne bouge à 23 h");
+}
+
+void e14() {
+  demarrer(12, 0);
+  sim::tensionMv = 4000;
+  jusqua(12, 2);
+  verifie(erreurActuelle == ALERTE_TENSION, "alerte de tension à 12 h 01");
+  jusqua(12, 30);
+  sim::lumiere = 0;
+  jusqua(13, 2);
+  verifie(erreurActuelle == ALERTE_LUMIERE, "alerte de lumière à 13 h 02");
+  jusqua(16, 20);
+  ouverte("à 16 h 20");
+  jusqua(23, 2);
+  fermee("à 23 h 02");
+}
+
+void e15() {
+  sim::deuxFinsDeCourse = true;
+  demarrer(12, 0);
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "ERREUR_CAPTEURS_INCOHERENTS au démarrage");
+  sim::tensionMv = 4000;
+  sim::lumiere = 0;
+  jusqua(13, 3, CAPTEURS_INCOHERENTS);
+}
+
 void e16_apres_minuit_12h() {
   heureMaximum(0, 30);
   demarrer(12, 0);
@@ -288,6 +359,12 @@ const Cas CAS[] = {
   {"E9", "horloge perdue et année 2000, à 0 h", e9_tout},
   {"E9", "année 2000 seule, à 12 h", e9_annee},
   {"E9", "lostPower() seul, à 12 h", e9_perte},
+  {"E10", "nuit tombée pendant une alerte de tension", e10},
+  {"E11", "alerte de lumière : fermeture à l'heure maximum", e11},
+  {"E12", "une baisse de tension n'efface pas l'alerte de lumière", e12},
+  {"E13", "une alerte n'efface pas une erreur d'horloge", e13},
+  {"E14", "l'alerte de lumière remplace celle de tension", e14},
+  {"E15", "une alerte n'efface pas une erreur de fins de course", e15},
   {"E16", "heure maximum à 0 h 30, démarrage à 12 h", e16_apres_minuit_12h},
   {"E16", "heure maximum à 0 h 30, démarrage à 23 h", e16_apres_minuit_23h},
   {"E16", "heure maximum à 0 h 30, démarrage à 2 h", e16_apres_minuit_2h},

@@ -8,6 +8,7 @@ void chargerParametresEEPROM();
 void gererAffichageLCD(DateTime maintenant);
 void gererErreurs();
 void afficherMessageErreur();
+bool erreurEnCours();
 void gererFermetureLumiere(int valeurLumiere, int heure, int minute);
 void gererLEDErreur();
 void gererMouvementPorte();
