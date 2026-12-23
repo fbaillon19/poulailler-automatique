@@ -1,15 +1,24 @@
 /*
  * ============================================================================
- * POULAILLER AUTOMATIQUE v1.4.0 - Version production terrain
+ * POULAILLER AUTOMATIQUE v1.5.0 - Version production terrain
  * ============================================================================
  * 
  * Description: Système automatisé de porte de poulailler avec interface
  *              encodeur rotatif et gestion d'erreurs complète
  * 
  * Auteur / Author: Frédéric BAILLON
- * Version: 1.4.0
- * Date: Janvier 2026
+ * Version: 1.5.0
+ * Date: Décembre 2026
  * Licence / License: MIT
+ * 
+ * ============================================================================
+ * NOUVEAUTÉS v1.5.0:
+ * ============================================================================
+ * 
+ * - Date et heure réglables au bouton
+ * - Heure d'été automatique ; l'horloge garde l'heure d'hiver
+ * - Une fin de course en panne ou un obstacle ne laissent plus la porte
+ *   ouverte la nuit ; une horloge en panne non plus
  * 
  * ============================================================================
  * NOUVEAUTÉS v1.4.0:
@@ -78,7 +87,7 @@ const unsigned long DELAI_REESSAI_NUIT = 600000;   // 10 min après un mouvement
 const unsigned long DUREE_OUVERTURE_DUE = 3600000; // 1 h
 const unsigned long DELAI_HAUT_LIBERE = 1000;      // au-delà, la porte remonte
 
-// Adresses EEPROM (nouvelles adresses pour v1.4.0)
+// Adresses EEPROM
 const int HEURE_OUVERTURE_ADDR = 0;         // Heure ouverture
 const int MINUTE_OUVERTURE_ADDR = 1;        // Minute ouverture
 const int HEURE_MIN_FERMETURE_ADDR = 2;     // Heure minimum fermeture
@@ -581,7 +590,7 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
 void setup() {
   Serial.begin(9600);
   Serial.println(F("\n\n=========================================="));
-  Serial.println(F("POULAILLER AUTOMATIQUE v1.4.0"));
+  Serial.println(F("POULAILLER AUTOMATIQUE v1.5.0"));
   Serial.println(F("==========================================\n"));
   
   // Configuration pins
@@ -598,7 +607,7 @@ void setup() {
   lcd.backlight();
   lcdAllume = true;
   lcd.setCursor(0, 0);
-  lcd.print(F("Poulailler v1.4"));
+  lcd.print(F("Poulailler v1.5"));
   lcd.setCursor(0, 1);
   lcd.print(F("Encodeur KY-040"));
   delay(2000);

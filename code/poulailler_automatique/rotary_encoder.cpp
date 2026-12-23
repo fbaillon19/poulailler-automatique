@@ -1,9 +1,12 @@
 /*
  * ============================================================================
- * ROTARY_ENCODER.CPP v1.4.0 - Implémentation encodeur KY-040
+ * ROTARY_ENCODER.CPP v1.5.0 - Implémentation encodeur KY-040
  * ============================================================================
  * 
  * Basé sur la bibliothèque Encoder de Paul Stoffregen
+ * 
+ * Nouveautés v1.5.0:
+ * - Réglages de la date et de l'heure
  * 
  * Nouveautés v1.4.0:
  * - Appui long réduit à 1.5s (au lieu de 3s)
@@ -12,8 +15,8 @@
  * - Nouveaux modes de réglage (10 modes au total)
  * 
  * Auteur / Author: Frédéric BAILLON
- * Version: 1.4.0
- * Date: Janvier 2026
+ * Version: 1.5.0
+ * Date: Décembre 2026
  * Licence / License: MIT
  * 
  * ============================================================================
@@ -273,7 +276,7 @@ static void onEncoderButtonClick() {
       ouvrirPorte();
     }
   }
-  // En mode réglage : passer au mode suivant (NOUVEAU v1.4.0)
+  // En mode réglage : passer au mode suivant
   else {
     Serial.print(F("  → Mode suivant: "));
     
