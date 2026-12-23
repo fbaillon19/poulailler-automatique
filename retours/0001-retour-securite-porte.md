@@ -200,3 +200,23 @@ Aucun de ces points n'a été corrigé.
   plus vrai) et le plan du `README.md` sont à mettre à jour par Cowork à la
   clôture.
 - Le point 1 ci-dessus change-t-il la priorité de Q4 ? À l'auteur.
+
+### 2026-12-23, seconde passe — téléversement
+
+À la demande de l'auteur, malgré l'exclusion du brief. Carte en USB, secteur
+débranché.
+
+- **Téléversé** : le programme de la branche (`db21b9f`), 19 618 octets,
+  `arduino-cli compile … --upload --verify`, code de sortie 0.
+- **Chargeur d'amorçage** : la carte répond à 115200 bauds, pas à 57600.
+  Le réglage qui convient est `cpu=atmega328` (*ATmega328P*), et non *Old
+  Bootloader* comme l'écrivent `code/CLAUDE.md` et E18. La taille du programme
+  est la même.
+- **Sauvegarde** de la mémoire de programme d'avant, lue par `avrdude` :
+  `sauvegarde-nano-2026-12-23.hex`, à la racine du dépôt sur le Mac de
+  l'auteur, ignorée par Git.
+- **Moniteur série**, 9600 bauds, après redémarrage : fin de course haute
+  active, `Timeout fermeture lors calibration` puis arrêt de l'automatique,
+  attendu sans alimentation du moteur. Aucun message d'horloge sans
+  alimentation. Réglages conservés (ouverture 7 h 42, seuil 20).
+- M1 à M3 restent en attente de l'auteur.
