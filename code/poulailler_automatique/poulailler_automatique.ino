@@ -188,6 +188,16 @@ bool modeAutomatiqueActif = true;
 // Erreur de fins de course née d'une contradiction : elle se lève seule
 bool erreurSeLeveSeule = false;
 
+// Réglage de la date et de l'heure, en heure locale
+int regleJour = 1;
+int regleMois = 1;
+int regleAnnee = 2027;
+int regleHeure = 12;
+int regleMinute = 0;
+bool dateTournee = false;             // une des cinq valeurs a été tournée
+bool heureTournee = false;
+bool heureFiableALEntree = false;
+
 // Affichage luminosité
 bool afficherLuminosite = false;
 unsigned long dernierAlternanceLCD = 0;
@@ -266,6 +276,165 @@ bool heuresDeNuit(int heure, int minute) {
 bool heureFiable(DateTime maintenant, bool horlogeFigee) {
   return !horlogeAbsente && !horlogeFigee && !rtc.lostPower() &&
          anneeRTCValide(maintenant.year());
+}
+
+// ============================================================================
+// RÉGLAGE DE LA DATE ET DE L'HEURE / DATE AND TIME SETTINGS
+// ============================================================================
+bool erreurHorloge() {
+  return erreurActuelle == ERREUR_RTC_ABERRANT ||
+         erreurActuelle == ERREUR_RTC_FIGE;
+}
+
+bool reglageDateEnCours() {
+  return modeActuel >= MODE_REGLAGE_JOUR;
+}
+
+int longueurMois(int mois, int annee) {
+  if (mois == 2) return annee % 4 == 0 ? 29 : 28;  // exact de 2025 à 2099
+  return (mois == 4 || mois == 6 || mois == 9 || mois == 11) ? 30 : 31;
+}
+
+// Un jour trop grand pour le mois vaut le dernier : on le garde tel quel tant
+// que le mois et l'année peuvent encore changer.
+int jourRegle() {
+  int longueur = longueurMois(regleMois, regleAnnee);
+  return regleJour < longueur ? regleJour : longueur;
+}
+
+void entrerReglagesDate() {
+  DateTime maintenant = heureLocale();
+  heureFiableALEntree = heureFiable(maintenant, erreurActuelle == ERREUR_RTC_FIGE);
+  if (heureFiableALEntree) {
+    regleJour = maintenant.day();
+    regleMois = maintenant.month();
+    regleAnnee = maintenant.year();
+    regleHeure = maintenant.hour();
+    regleMinute = maintenant.minute();
+  } else {
+    regleJour = 1;
+    regleMois = 1;
+    regleAnnee = 2027;
+    regleHeure = 12;
+    regleMinute = 0;
+  }
+  dateTournee = false;
+  heureTournee = false;
+  modeActuel = MODE_REGLAGE_JOUR;
+  debutModeReglage = millis();
+  derniereActivite = millis();
+  dernierRafraichissementLCD = 0;
+  lcd.clear();
+}
+
+// Ajoute la direction et reboucle entre 0 et nombre - 1
+int enBoucle(int valeur, int direction, int nombre) {
+  return (valeur + direction + nombre) % nombre;
+}
+
+void tournerDate(int direction) {
+  dateTournee = true;
+  switch (modeActuel) {
+    case MODE_REGLAGE_JOUR:
+      regleJour = constrain(jourRegle() + direction, 1,
+                            longueurMois(regleMois, regleAnnee));
+      break;
+    case MODE_REGLAGE_MOIS:
+      regleMois = enBoucle(regleMois - 1, direction, 12) + 1;
+      break;
+    case MODE_REGLAGE_ANNEE:
+      regleAnnee = constrain(regleAnnee + direction, 2026, 2099);
+      break;
+    case MODE_REGLAGE_HEURE:
+      regleHeure = enBoucle(regleHeure, direction, 24);
+      heureTournee = true;
+      break;
+    case MODE_REGLAGE_MINUTE:
+      regleMinute = enBoucle(regleMinute, direction, 60);
+      break;
+    default:
+      break;
+  }
+}
+
+// L'heure d'hiver d'une heure locale. L'heure répétée d'octobre se lit comme
+// l'heure d'hiver, l'heure inexistante de mars aussi : l'été n'est retenu que si
+// les deux lectures tombent en été.
+DateTime heureHiver(const DateTime &locale) {
+  DateTime ete(locale.unixtime() - 3600);
+  return (heureEte(locale) && heureEte(ete)) ? ete : locale;
+}
+
+// Sortie du dernier réglage. L'horloge n'est écrite que si quelque chose a été
+// tourné, et l'heure elle-même si elle n'était pas fiable.
+void terminerReglagesDate() {
+  bool ecrire = dateTournee && (heureFiableALEntree || heureTournee);
+  DateTime locale(regleAnnee, regleMois, jourRegle(), regleHeure, regleMinute, 0);
+  modeActuel = MODE_NORMAL;
+  lcd.clear();
+  
+  if (ecrire) {
+    rtc.adjust(heureHiver(locale));
+    Serial.println(F("Horloge réglée"));
+    coupureCourant = false;
+    rtc_verification_initialisee = false;
+    derniere_verification_rtc = millis();
+    if (erreurHorloge()) {
+      erreurActuelle = AUCUNE_ERREUR;
+      modeAutomatiqueActif = true;
+    }
+    ouvertureDue = false;
+    lumiereFaibleDetectee = false;
+    debutLumiereFaible = 0;
+    nuitSansHorloge = false;
+  }
+  
+  if (!erreurEnCours()) {
+    eteindreLCD();
+    if (ecrire && !porteOuverte && !porteEnMouvement() &&
+        !heuresDeNuit(locale.hour(), locale.minute())) {
+      ouvrirPorte();
+    }
+  }
+}
+
+// Deux chiffres, ou deux espaces pendant que le champ clignote
+void afficherChamp(int valeur, bool cache) {
+  if (cache) {
+    lcd.print(F("  "));
+    return;
+  }
+  if (valeur < 10) lcd.print("0");
+  lcd.print(valeur);
+}
+
+void afficherReglageDate() {
+  lcd.setCursor(0, 0);
+  if (modeActuel <= MODE_REGLAGE_ANNEE) {
+    lcd.print(F("Date: "));
+    afficherChamp(jourRegle(), modeActuel == MODE_REGLAGE_JOUR && clignotement);
+    lcd.print("/");
+    afficherChamp(regleMois, modeActuel == MODE_REGLAGE_MOIS && clignotement);
+    lcd.print("/");
+    if (modeActuel == MODE_REGLAGE_ANNEE && clignotement) {
+      lcd.print(F("    "));
+    } else {
+      lcd.print(regleAnnee);
+    }
+  } else {
+    lcd.print(F("Heure: "));
+    afficherChamp(regleHeure, modeActuel == MODE_REGLAGE_HEURE && clignotement);
+    lcd.print(":");
+    afficherChamp(regleMinute, modeActuel == MODE_REGLAGE_MINUTE && clignotement);
+    lcd.print(F("    "));
+  }
+  
+  lcd.setCursor(0, 1);
+  if (modeActuel == MODE_REGLAGE_JOUR) lcd.print(F("Regler le jour  "));
+  else if (modeActuel == MODE_REGLAGE_MOIS) lcd.print(F("Regler le mois  "));
+  else if (modeActuel == MODE_REGLAGE_ANNEE) lcd.print(F("Regler l'annee  "));
+  else if (modeActuel == MODE_REGLAGE_HEURE) lcd.print(F("Regler l'heure  "));
+  else lcd.print(F("Regler minutes  "));
 }
 
 // ============================================================================
@@ -511,7 +680,9 @@ void loop() {
     Serial.println(F("Timeout réglage → MODE_NORMAL"));
     modeActuel = MODE_NORMAL;
     lcd.clear();
-    eteindreLCD();
+    if (!erreurEnCours()) {
+      eteindreLCD();
+    }
   }
   
   // Clignotement en mode réglage
@@ -544,8 +715,9 @@ void loop() {
   if (lcdAllume && (millis() - dernierRafraichissementLCD >= INTERVALLE_RAFRAICHISSEMENT_LCD)) {
     dernierRafraichissementLCD = millis();
     
-    // Une erreur prend tout l'écran ; une alerte seulement la ligne 1
-    if (erreurEnCours()) {
+    // Une erreur prend tout l'écran ; une alerte seulement la ligne 1. Pendant
+    // une erreur d'horloge, les réglages de date restent visibles
+    if (erreurEnCours() && !(erreurHorloge() && reglageDateEnCours())) {
       afficherMessageErreur();
     } else {
       gererAffichageLCD(maintenant);
@@ -1167,6 +1339,14 @@ void gererAffichageLCD(DateTime maintenant) {
       lcd.print(F("s      "));
       lcd.setCursor(0, 1);
       lcd.print(F("Timeout moteur  "));
+      break;
+      
+    case MODE_REGLAGE_JOUR:
+    case MODE_REGLAGE_MOIS:
+    case MODE_REGLAGE_ANNEE:
+    case MODE_REGLAGE_HEURE:
+    case MODE_REGLAGE_MINUTE:
+      afficherReglageDate();
       break;
   }
 }

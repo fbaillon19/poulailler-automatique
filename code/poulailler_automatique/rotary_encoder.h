@@ -44,7 +44,13 @@ enum ModeReglage : uint8_t {
   MODE_REGLAGE_SEUIL = 7,
   MODE_REGLAGE_TEMPO_FERMETURE = 8,
   MODE_REGLAGE_TIMEOUT_OUVERTURE = 9,
-  MODE_REGLAGE_TIMEOUT_FERMETURE = 10
+  MODE_REGLAGE_TIMEOUT_FERMETURE = 10,
+  // Date et heure, écrites dans l'horloge à la sortie du dernier
+  MODE_REGLAGE_JOUR = 11,
+  MODE_REGLAGE_MOIS = 12,
+  MODE_REGLAGE_ANNEE = 13,
+  MODE_REGLAGE_HEURE = 14,
+  MODE_REGLAGE_MINUTE = 15
 };
 
 // États de la porte / Door states
@@ -91,6 +97,12 @@ extern void ouvrirPorte();
 extern void fermerPorte();
 extern void sauvegarderParametres();
 extern bool erreurEnCours();
+extern bool horlogeAbsente;
+extern bool erreurHorloge();
+extern bool reglageDateEnCours();
+extern void entrerReglagesDate();
+extern void tournerDate(int direction);
+extern void terminerReglagesDate();
 extern bool erreurFinDeCourse();
 extern bool finDeCourseBasseActive();
 extern void reprendreApresErreur(uint8_t erreurEffacee);

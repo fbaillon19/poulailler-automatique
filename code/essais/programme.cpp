@@ -35,5 +35,14 @@ bool porteRemonte();
 void gererRemontee();
 bool heureEte(const DateTime &hiver);
 DateTime heureLocale();
+int longueurMois(int mois, int annee);
+int jourRegle();
+int enBoucle(int valeur, int direction, int nombre);
+DateTime heureHiver(const DateTime &locale);
+void afficherChamp(int valeur, bool cache);
+void afficherReglageDate();
+void entrerReglagesDate();
+void terminerReglagesDate();
+void ouvrirPorte();
 
 #include "../poulailler_automatique/poulailler_automatique.ino"

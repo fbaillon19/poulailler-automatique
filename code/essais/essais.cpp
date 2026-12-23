@@ -21,6 +21,8 @@ void setup();
 void loop();
 extern uint8_t erreurActuelle;
 DateTime heureLocale();
+extern bool horlogeAbsente;
+extern int regleJour, regleMois, regleAnnee, regleHeure, regleMinute;
 
 namespace {
 
@@ -1282,6 +1284,8 @@ void p26() {
 
 // --- Brief 0006 -----------------------------------------------------------
 
+const int REGLAGE_JOUR = 11;  // le premier des cinq réglages de date et d'heure
+
 void demarrerDate(int annee, int mois, int jour, int heure, int minute) {
   sim::reglerDate(annee, mois, jour, heure, minute);
   setup();
@@ -1293,8 +1297,72 @@ void heureOuverture7h42() {
   EEPROM.write(1, 42);
 }
 
+// Un cran par passage dans loop(), dans un sens (+1) ou l'autre (-1).
+void crans(int n) {
+  for (int i = 0; i < (n < 0 ? -n : n); ++i) {
+    sim::positionEncodeur += n > 0 ? -4 : 4;
+    loop();
+    tourner(20);
+  }
+}
+
+void tourneJusqua(const int &valeur, int cible) {
+  for (int i = 0; i < 100 && valeur != cible; ++i) crans(valeur < cible ? 1 : -1);
+  verifie(valeur == cible, "réglage à " + std::to_string(cible) +
+                               " (vu " + std::to_string(valeur) + ")");
+}
+
+void dansLeReglage(int rang) {
+  verifie(modeActuel == rang, "réglage " + std::to_string(rang) + " (vu " +
+                                  std::to_string(modeActuel) + ")");
+}
+
+// Les dix premiers réglages traversés sans tourner.
+void allerAuxReglagesDeDate() {
+  allumerEcran();
+  appuyer(1600);
+  for (int i = 0; i < 10; ++i) appuiBref();
+  dansLeReglage(REGLAGE_JOUR);
+}
+
+// Depuis le réglage du jour, jusqu'à la sortie.
+void regler(int jour, int mois, int annee, int heure, int minute) {
+  tourneJusqua(regleJour, jour);
+  appuiBref();
+  tourneJusqua(regleMois, mois);
+  appuiBref();
+  tourneJusqua(regleAnnee, annee);
+  appuiBref();
+  tourneJusqua(regleHeure, heure);
+  appuiBref();
+  tourneJusqua(regleMinute, minute);
+  appuiBref();
+}
+
+void horloge(int annee, int mois, int jour, int heure, int minute) {
+  const DateTime t = RTC_DS3231().now();
+  char vu[40];
+  std::snprintf(vu, sizeof vu, "%d/%d/%d %d:%d:%d", t.day(), t.month(), t.year(), t.hour(),
+                t.minute(), t.second());
+  verifie(t.year() == annee && t.month() == mois && t.day() == jour && t.hour() == heure &&
+              t.minute() == minute && t.second() <= 1,
+          "horloge au " + std::to_string(jour) + "/" + std::to_string(mois) + "/" +
+              std::to_string(annee) + " " + std::to_string(heure) + ":" + std::to_string(minute) +
+              " (vu " + vu + ")");
+}
+
 // L'heure que montre l'écran, ou rien s'il montre autre chose.
 std::string heureVue() { return estHeure() ? sim::ecran[0].substr(0, 5) : ""; }
+
+void ecranMontre(const std::string &heure) {
+  allumerEcran();
+  std::string vue;
+  for (int i = 0; i < 80 && vue.empty(); ++i) {
+    tourner(100);
+    vue = heureVue();
+  }
+  verifie(vue == heure, "écran à " + heure + " (vu « " + vue + " »)");
+}
 
 // Basse collée à 18 h, erreur acquittée, puis basse libérée à 20 h.
 void collageAcquitte() {
@@ -1393,6 +1461,159 @@ void h4() {
   fermee("à la fin de setup()");
 }
 
+void h5() {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  for (int i = 0; i < 5; ++i) appuiBref();
+  dansLeReglage(MODE_NORMAL);
+  verifie(sim::ecritures == 0, "horloge non écrite");
+  const int attendu[] = {7, 0, 16, 0, 23, 0, 100, 0, 10, 15, 30};
+  for (int i = 0; i < 11; ++i) {
+    verifie(EEPROM.read(i) == attendu[i], "réglage enregistré à l'adresse " + std::to_string(i));
+  }
+}
+
+void h6_ete() {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  regler(15, 7, 2027, 14, 5);
+  horloge(2027, 7, 15, 13, 5);
+  ecranMontre("14:05");
+}
+
+void h6_minuit() {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  regler(1, 7, 2027, 0, 30);
+  horloge(2027, 6, 30, 23, 30);
+}
+
+void h6_mars() {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  regler(28, 3, 2027, 2, 30);
+  horloge(2027, 3, 28, 2, 30);
+  tourner(5000);
+  aucunCode();
+}
+
+void trenteEtUnFevrier(int annee, int dernier) {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  tourneJusqua(regleJour, 31);
+  appuiBref();
+  tourneJusqua(regleMois, 2);
+  appuiBref();
+  tourneJusqua(regleAnnee, annee);
+  appuiBref();
+  appuiBref();
+  appuiBref();
+  horloge(annee, 2, dernier, 12, 0);
+}
+
+void h7_2028() { trenteEtUnFevrier(2028, 29); }
+void h7_2027() { trenteEtUnFevrier(2027, 28); }
+
+void h8() {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  crans(1);
+  appuiBref();
+  crans(1);
+  appuiBref();
+  crans(1);
+  appuiBref();
+  crans(1);
+  tourner(31000);
+  dansLeReglage(MODE_NORMAL);
+  verifie(sim::ecritures == 0, "horloge non écrite");
+}
+
+void apresReglage() {
+  tourner(30000);
+  aucunCode();
+  verifie(!sim::ledAllumee(), "LED éteinte");
+  ouverte("30 s après");
+  verifie(!sim::horlogeAPerduLHeure, "lostPower() faux");
+}
+
+void h9_perdue() {
+  sim::horlogeAPerduLHeure = true;
+  demarrer(12, 0, 2000);
+  tourner(1000);
+  fermee("au départ");
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT");
+  allumerEcran();
+  appuyer(2000);
+  dansLeReglage(REGLAGE_JOUR);
+  bool vue = false;  // le jour clignote
+  for (int i = 0; i < 20 && !vue; ++i) {
+    tourner(100);
+    vue = sim::ecran[0] == "Date: 01/01/2027";
+  }
+  verifie(vue, "« Date: 01/01/2027 » (vu " + vu(0) + ")");
+  regler(1, 1, 2027, 14, 0);
+  apresReglage();
+}
+
+void h9_figee() {
+  demarrer(12, 0);
+  sim::figerHorloge();
+  attendreErreur(RTC_FIGE, 300000);
+  sim::lumiere = BASSE;
+  minutes(12);
+  fermee("par la lumière");
+  sim::lumiere = 800;
+  sim::reparerHorloge();
+  allumerEcran();
+  appuyer(2000);
+  dansLeReglage(REGLAGE_JOUR);
+  regler(1, 1, 2027, 14, 0);
+  apresReglage();
+}
+
+void h10_long() {
+  demarrer(12, 0, 2000);
+  tourner(1000);
+  allumerEcran();
+  sim::appui = true;
+  bool jamais = true;
+  const unsigned long fin = millis() + 5500;
+  while (millis() < fin) {
+    loop();
+    jamais = jamais && modeActuel == MODE_NORMAL;
+  }
+  sim::appui = false;
+  tourner(100);
+  verifie(jamais && modeActuel == MODE_NORMAL, "jamais les réglages");
+}
+
+void h10_eteint() {
+  demarrer(12, 0);
+  tourner(31000);
+  sim::changerAnnee(2000);
+  tourner(1000);
+  eteint();
+  appuyer(2000);
+  allume();
+  dansLeReglage(MODE_NORMAL);
+}
+
+void h11_fin_de_course() {
+  sim::deuxFinsDeCourse = true;
+  demarrer(12, 0);
+  allumerEcran();
+  appuyer(2000);
+  dansLeReglage(MODE_NORMAL);
+}
+
+void h11_alerte() {
+  demarrer(12, 0);
+  alerteTension();
+  appuyer(2000);
+  dansLeReglage(MODE_NORMAL);
+}
+
 void h12_2031() {
   demarrer(12, 0, 2031);
   tourner(5000);
@@ -1408,6 +1629,105 @@ void annee_refusee(int annee) {
 }
 void h12_2100() { annee_refusee(2100); }
 void h12_2000() { annee_refusee(2000); }
+
+void h13() {
+  demarrer(12, 0);
+  allerAuxReglagesDeDate();
+  sim::debordement = false;
+  for (int rang = 0; rang < 5; ++rang) {
+    int ecrits = 0;
+    bool complets = true;
+    const unsigned long fin = millis() + 2000;
+    while (millis() < fin) {
+      sim::ecran[0] = sim::ecran[1] = std::string(sim::COLONNES, '#');
+      loop();
+      if (sim::ecran[0] == std::string(sim::COLONNES, '#')) continue;
+      ++ecrits;
+      complets = complets && sim::ecran[0].find('#') == std::string::npos &&
+                 sim::ecran[1].find('#') == std::string::npos;
+    }
+    verifie(ecrits > 5 && complets,
+            "réglage " + std::to_string(REGLAGE_JOUR + rang) + " : lignes de 16 caractères");
+    appuiBref();
+  }
+  verifie(!sim::debordement, "rien au-delà de la 16e colonne");
+}
+
+void h14_temoin() {
+  sim::horlogeAPerduLHeure = true;
+  demarrer(12, 0);
+  tourner(1000);
+  allerAuxReglagesDeDate();
+  for (int i = 0; i < 5; ++i) appuiBref();
+  tourner(5000);
+  verifie(sim::ecritures == 0 && sim::horlogeAPerduLHeure, "horloge non écrite, témoin gardé");
+  verifie(sim::msMoteur == 0, "la porte ne bouge pas");
+}
+
+void h14_erreur() {
+  demarrer(12, 0, 2000);
+  tourner(1000);
+  allumerEcran();
+  appuyer(2000);
+  dansLeReglage(REGLAGE_JOUR);
+  for (int i = 0; i < 5; ++i) appuiBref();
+  tourner(5000);
+  verifie(sim::ecritures == 0 && erreurActuelle == RTC_ABERRANT, "horloge non écrite, erreur gardée");
+  verifie(sim::msMoteur == 0, "la porte ne bouge pas");
+}
+
+void h15_ouvre() {
+  heureOuverture7h42();
+  demarrer(7, 40);
+  fermee("au départ");
+  allerAuxReglagesDeDate();
+  regler(regleJour, regleMois, regleAnnee, 7, 45);
+  tourner(10000);
+  ouverte("après le réglage");
+}
+
+void h15_ferme() {
+  heureOuverture7h42();
+  demarrer(7, 41);
+  jusqua(7, 43);
+  ouverte("à 7 h 43");
+  allerAuxReglagesDeDate();
+  regler(regleJour, regleMois, regleAnnee, 23, 30);
+  minutes(11);
+  fermee("11 min après");
+  minutes(49);
+  fermee("une heure après");
+}
+
+void h15_perdue() {
+  sim::horlogeAPerduLHeure = true;
+  demarrer(12, 0);
+  fermee("au départ");
+  allerAuxReglagesDeDate();
+  appuiBref();
+  appuiBref();
+  appuiBref();
+  crans(1);
+  crans(-1);
+  appuiBref();
+  appuiBref();
+  tourner(10000);
+  ouverte("après le réglage");
+}
+
+// Sans module d'horloge, une erreur est là dès le premier passage : les réglages
+// ne s'ouvrent pas. L'essai y entre donc avant de faire disparaître le module.
+void h16() {
+  demarrer(12, 0);
+  allumerEcran();
+  appuyer(1600);
+  horlogeAbsente = true;
+  for (int i = 0; i < 10; ++i) appuiBref();
+  dansLeReglage(MODE_NORMAL);
+  allumerEcran();
+  appuyer(2000);
+  dansLeReglage(MODE_NORMAL);
+}
 
 struct Cas {
   const char *critere;
@@ -1513,9 +1833,29 @@ const Cas CAS[] = {
   {"H3", "nuit du passage à l'heure d'été", h3_mars},
   {"H3", "nuit du passage à l'heure d'hiver", h3_octobre},
   {"H4", "démarrage d'été à 23 h 30", h4},
+  {"H5", "quinze réglages sans tourner", h5},
+  {"H6", "réglage d'une heure d'été", h6_ete},
+  {"H6", "réglage juste après minuit", h6_minuit},
+  {"H6", "heure inexistante de mars", h6_mars},
+  {"H7", "31 février 2028", h7_2028},
+  {"H7", "31 février 2027", h7_2027},
+  {"H8", "abandon après 30 s", h8},
+  {"H9", "heure perdue : réglage", h9_perdue},
+  {"H9", "horloge figée puis réparée : réglage", h9_figee},
+  {"H10", "appui de 5,5 s", h10_long},
+  {"H10", "appui de 2 s, écran éteint", h10_eteint},
+  {"H11", "appui de 2 s, fins de course", h11_fin_de_course},
+  {"H11", "appui de 2 s, alerte", h11_alerte},
   {"H12", "année 2031", h12_2031},
   {"H12", "année 2100", h12_2100},
   {"H12", "année 2000", h12_2000},
+  {"H13", "16 caractères par ligne", h13},
+  {"H14", "heure perdue, sans tourner", h14_temoin},
+  {"H14", "erreur d'horloge, sans tourner", h14_erreur},
+  {"H15", "passer l'heure d'ouverture", h15_ouvre},
+  {"H15", "passer à 23 h 30", h15_ferme},
+  {"H15", "heure perdue, régler midi", h15_perdue},
+  {"H16", "sans module d'horloge", h16},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 

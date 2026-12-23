@@ -50,6 +50,8 @@ static uint32_t lastButtonChange = 0;
 static uint32_t buttonPressTime = 0;
 static bool longPressDetected = false;
 static bool veryLongPressDetected = false;
+static bool ecranEteintAuDepart = false;   // au début de l'appui en cours
+static bool reglageDateDemande = false;    // à ouvrir au relâchement
 
 extern RTC_DS3231 rtc;
 extern LiquidCrystal_I2C lcd;
@@ -98,13 +100,20 @@ static void processButton() {
     
     if (buttonState) {
       buttonPressTime = now;
+      ecranEteintAuDepart = !lcdAllume;
+      reglageDateDemande = false;
       longPressDetected = false;
       veryLongPressDetected = false;
     } else {
       uint32_t pressDuration = now - buttonPressTime;
       
       if (veryLongPressDetected || longPressDetected) {
-        // Déjà traité
+        // Déjà traité, sauf les réglages de date pendant une erreur d'horloge :
+        // ils attendent le relâchement, pour laisser passer l'appui de 5 s
+        if (reglageDateDemande && !veryLongPressDetected && erreurHorloge()) {
+          entrerReglagesDate();
+        }
+        reglageDateDemande = false;
       } else if (pressDuration < LONG_PRESS_TIME) {
         onEncoderButtonClick();
       }
@@ -215,6 +224,15 @@ static void onEncoderRotation(int direction) {
       Serial.println(timeoutFermeture);
       break;
       
+    case MODE_REGLAGE_JOUR:
+    case MODE_REGLAGE_MOIS:
+    case MODE_REGLAGE_ANNEE:
+    case MODE_REGLAGE_HEURE:
+    case MODE_REGLAGE_MINUTE:
+      tournerDate(direction);
+      debutModeReglage = millis();
+      break;
+      
     case MODE_NORMAL:
       Serial.println(F("  (Mode normal, rotation ignorée)"));
       break;
@@ -297,11 +315,33 @@ static void onEncoderButtonClick() {
         Serial.println(F("TIMEOUT_FERMETURE"));
         break;
       case MODE_REGLAGE_TIMEOUT_FERMETURE:
-        Serial.println(F("NORMAL (sortie + sauvegarde)"));
-        modeActuel = MODE_NORMAL;
         sauvegarderParametres();
-        lcd.clear();
-        eteindreLCD();
+        if (horlogeAbsente) {
+          Serial.println(F("NORMAL (sortie + sauvegarde)"));
+          modeActuel = MODE_NORMAL;
+          lcd.clear();
+          if (!erreurEnCours()) {
+            eteindreLCD();
+          }
+        } else {
+          Serial.println(F("DATE (après sauvegarde)"));
+          entrerReglagesDate();
+        }
+        break;
+      case MODE_REGLAGE_JOUR:
+        modeActuel = MODE_REGLAGE_MOIS;
+        break;
+      case MODE_REGLAGE_MOIS:
+        modeActuel = MODE_REGLAGE_ANNEE;
+        break;
+      case MODE_REGLAGE_ANNEE:
+        modeActuel = MODE_REGLAGE_HEURE;
+        break;
+      case MODE_REGLAGE_HEURE:
+        modeActuel = MODE_REGLAGE_MINUTE;
+        break;
+      case MODE_REGLAGE_MINUTE:
+        terminerReglagesDate();
         break;
       case MODE_NORMAL:  // traité plus haut
         break;
@@ -315,10 +355,18 @@ static void onEncoderButtonClick() {
 static void onEncoderButtonLongPress() {
   Serial.println(F("Bouton: APPUI LONG (1.5s)"));
   
-  if (!lcdAllume) {
+  // Écran éteint au début de l'appui : il ne fait que le rallumer
+  if (!lcdAllume || ecranEteintAuDepart) {
     Serial.println(F("  → Rallumage LCD"));
     allumerLCD();
     dernierAllumageMinute = millis();
+    return;
+  }
+  
+  // Pendant une erreur d'horloge, l'appui ouvre le réglage de la date : acquitter
+  // ne servirait à rien
+  if (erreurHorloge() && !horlogeAbsente) {
+    reglageDateDemande = !reglageDateEnCours();
     return;
   }
   
