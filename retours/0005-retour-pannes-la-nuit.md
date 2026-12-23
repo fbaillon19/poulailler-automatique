@@ -284,3 +284,10 @@ Aucun de ces points n'a été corrigé. Ils viennent d'une lecture du code.
 - La documentation est à mettre à jour par Cowork à la clôture, dont les renvois
   à `test_complete`. La barrière ne les signale pas.
 - La corde à l'envers et les durées de course ne sont pas observées sur la porte.
+
+### 2026-12-23, seconde passe — intégration continue
+
+Branche poussée par l'auteur, à `30edc84`.
+[Exécution 51390064544](https://github.com/fbaillon19/poulailler-automatique/actions/runs/51390064544),
+lue par `gh run view --log` : réussie ; programme 22 286 octets, `test_rtc`
+11 876, `89 cas, 0 échec(s)`, `0 signalement(s)`.
