@@ -185,7 +185,7 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 **Diagnosis:**
 ```
 1. Mode navigation test
-   □ 1.5 s press enters settings: □ OK
+   □ 1.5 s press enters settings (no error or alert displayed): □ OK
    □ Navigation between modes: □ OK
    □ Values display: □ OK
 

@@ -13,9 +13,11 @@ Le programme se présente toujours comme la version 1.4.0.
 
 ### 🔧 Modifié
 - **Démarrage la nuit, ou avec une horloge qui a perdu l'heure** : la porte se ferme et le reste (23 décembre)
+- **Appui de 1,5 s** : sans effet tant qu'une erreur ou une alerte est affichée ; acquitter n'ouvre donc plus les réglages (23 décembre)
 - **Alertes** : elles ne suspendent plus l'automatique ; avec une alerte de lumière, la porte se ferme à l'heure maximum (23 décembre)
 
 ### 🐛 Corrigé
+- **Porte crue fermée après l'acquittement d'une erreur** : les fins de course sont relues, et la vérification du démarrage relancée au besoin (23 décembre)
 - **Moteur sans surveillance** pendant les réglages, une erreur ou une alerte (23 décembre)
 - **Erreur masquée par une alerte** : la plus grave reste affichée (23 décembre)
 - **Horloge déclarée figée à tort** : comparaison de la date complète, et non de l'heure (13 janvier)

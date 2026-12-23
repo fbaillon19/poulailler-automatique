@@ -81,11 +81,14 @@ PREPARATION:
 EXPECTED RESULTS:
 - LCD displays "ERR: CAPTEURS", LED blinks fast (200 ms)
 - The motor does not start
-- Release the switches, hold the button for 5 seconds: the error clears
+- Release the bottom switch only, hold the button for 5 seconds: the error clears,
+  the motor does not start (in daytime), the settings do not open
+- Same again, releasing both switches: the motor starts closing; press the bottom
+  switch, then the top one, to end the check
 
 VALIDATION:
 ☐ Error detected and displayed
-☐ Error cleared by the 5-second press
+☐ Error cleared by the 5-second press, without entering the settings
 ```
 
 ### ✅ Test 6 Validation Criteria

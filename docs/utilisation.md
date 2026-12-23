@@ -36,8 +36,8 @@ fermée** dans deux cas :
 | Appui de 5 s | acquitte l'erreur ou l'alerte, et relance le mode automatique | de même |
 | Rotation | change la valeur, dans un réglage seulement | — |
 
-L'appui de 5 s passe par 1,5 s : écran allumé, il ouvre aussi les réglages. Ils
-se referment seuls au bout de 30 s.
+Tant qu'une erreur ou une alerte est affichée, l'appui de 1,5 s ne fait rien :
+acquitter d'abord pour entrer dans les réglages.
 
 L'écran s'éteint après 30 s sans action.
 
@@ -88,9 +88,18 @@ temporisation.
 ⚠️ **Une erreur (`ERR:`) suspend l'ouverture et la fermeture automatiques**,
 jusqu'à l'appui de 5 s. Une porte ouverte le reste, même la nuit.
 
-⚠️ **Après une erreur de fin de course, ne pas se contenter de l'appui de 5 s** :
-une fois la panne réparée, couper et remettre le courant. Sinon la porte, même
-ouverte, peut être crue fermée et ne pas se fermer la nuit.
+⚠️ **Après l'appui de 5 s sur une erreur, la porte peut bouger.** Le programme
+relit les fins de course :
+
+- la porte est en haut ou en bas : elle ne bouge pas ; mais en haut, entre l'heure
+  maximum de fermeture et l'heure d'ouverture, elle se ferme ;
+- aucune fin de course n'est active : la porte refait la vérification du
+  démarrage ;
+- la panne est toujours là : l'erreur revient.
+
+Une porte en bas en pleine journée attend un appui bref, ou l'ouverture du
+lendemain. Si l'horloge est toujours en panne, ne pas compter sur la porte :
+l'erreur revient et suspend tout.
 
 Une alerte ne suspend rien :
 

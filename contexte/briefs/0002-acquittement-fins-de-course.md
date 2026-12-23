@@ -140,13 +140,20 @@ confier le brief (2026-12-23). Les critères ajoutés ont été exécutés par C
 
 ## Clôture
 
-- [ ] Retour commité
-- [ ] `contexte/REPRISE.md` à jour
-- [ ] `docs/utilisation.md`, `docs/testing/software_tests.md`,
-  `docs/testing/troubleshooting.md` et `CHANGELOG.md` à jour (Cowork)
-- [ ] Glossaire : termes signalés par le retour
-- [ ] Barrière sans signalement sur le `HEAD`
+- [x] Retour commité
+- [x] `contexte/REPRISE.md` à jour
+- [x] Documentation à jour (Cowork) : `CHANGELOG.md`, `docs/utilisation.md`, et
+  dans `docs/testing/` les essais logiciels et le dépannage
+- [x] Glossaire : termes signalés par le retour
+- [x] Barrière sans signalement sur le `HEAD`
 
 ## Bilan
 
-*À écrire par Cowork.*
+Lot terminé le 2026-12-23, d'après le
+[retour](../../retours/0002-retour-acquittement-fins-de-course.md) : les dix-sept
+critères A, puis M1 et M2. Vérifié à part par Cowork sur `87aaa5f`, avec ses
+propres essais ; l'intégration continue passe.
+
+Le programme a été téléversé à la demande de l'auteur. Reste trouvé en chemin :
+une horloge encore figée peut rouvrir la porte après l'acquittement —
+[REPRISE](../REPRISE.md), Q10.
