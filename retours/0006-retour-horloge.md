@@ -317,3 +317,17 @@ Branche poussée par l'auteur, à `d33186f`.
 [Exécution 51398739024](https://github.com/fbaillon19/poulailler-automatique/actions/runs/51398739024),
 lue par `gh run view --log` : réussie ; programme 24 666 octets, `test_rtc`
 11 876, `120 cas, 0 échec(s)`, `0 signalement(s)`. B et R restent en attente.
+
+### 2026-12-23 — téléversement
+
+À la demande de l'auteur, en vue des essais au banc.
+
+- **Téléversé** : le programme de la branche (`e06ac2e`), `pio run -d code -t
+  upload --upload-port <port>`, `24666 bytes of flash verified`, code 0.
+- **Sauvegarde** de la mémoire de programme d'avant :
+  `sauvegarde-nano-avant-0006.hex`, à la racine du dépôt sur le Mac de
+  l'auteur, ignorée par Git.
+- **Moniteur série**, carte en USB : `v1.5.0`, puis `Timeout fermeture lors
+  calibration`, attendu sans alimentation du moteur. Ouverture 7 h 42, heure
+  minimum 16 h 00, seuil 20, temporisation 10 min.
+- B1 à B8 restent à faire.
