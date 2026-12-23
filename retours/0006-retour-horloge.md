@@ -308,3 +308,12 @@ Aucun de ces points n'a été corrigé.
    avant de poser à la main `horlogeAbsente`.
 3. **Le sens de l'encodeur** n'est pas vérifié par le simulateur au-delà de ce que
    fait le code existant : le banc le montrera.
+
+## Questions laissées
+
+### 2026-12-23 — intégration continue
+
+Branche poussée par l'auteur, à `d33186f`.
+[Exécution 51398739024](https://github.com/fbaillon19/poulailler-automatique/actions/runs/51398739024),
+lue par `gh run view --log` : réussie ; programme 24 666 octets, `test_rtc`
+11 876, `120 cas, 0 échec(s)`, `0 signalement(s)`. B et R restent en attente.
