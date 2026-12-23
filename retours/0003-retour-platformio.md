@@ -110,3 +110,14 @@ l'ordre des écrans :
 | Délai maximal de fermeture | 15 s |
 
 Reste P8 : l'intégration continue, une fois la branche poussée.
+
+### 2026-12-23, quatrième passe — P8, clôture du retour
+
+| # | Résultat | Commande | Instrument | Sortie |
+|---|---|---|---|---|
+| P8 | satisfait — sur `2cedce9`, poussé par l'auteur ; les commits suivants n'ajoutent qu'à ce retour | `gh run view 51325624272 --log` | [GitHub Actions](https://github.com/fbaillon19/poulailler-automatique/actions/runs/51325624272) | trois travaux réussis ; `20078 bytes`, `test_rtc` 11 876, `38 cas, 0 échec(s)`, `0 signalement(s)` |
+
+État final : P1 à P8, M1 et M2 satisfaits. La clôture du brief revient à Cowork.
+
+GitHub annote les trois travaux : `actions/checkout@v4` et
+`actions/setup-python@v5` visent Node.js 20, déprécié. Non corrigé.
