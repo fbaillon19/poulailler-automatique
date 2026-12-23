@@ -20,7 +20,8 @@ touché ni au programme ni aux croquis d'essai.
 
 ## Par quoi reprendre
 
-1. **PlatformIO** — à préparer, en brief 0003 ([journal](DECISIONS.md)).
+1. **PlatformIO** — le [brief 0003](briefs/0003-platformio.md), après son
+   préalable.
 2. **L'écran pendant une alerte** — Q12, en brief 0004.
 3. **Les pannes restantes** — trancher Q10 et Q11.
 4. **Les évolutions** — choisir ensuite parmi les idées ci-dessous.
@@ -34,7 +35,7 @@ reproduites dans le simulateur ; Q4 vient d'une lecture du code.
 
 | Question | Qui la tranche |
 |---|---|
-| **Q4** — Comment régler l'horloge sur place ? Aucun réglage ne le permet depuis la version 1.4.0, pas même pour l'heure d'été. Le programme refuse aussi toute année après 2030. Depuis le brief 0001, une horloge qui a perdu l'heure garde la porte fermée à chaque démarrage : la remettre à l'heure devient plus pressant | l'auteur |
+| **Q4** — Comment régler l'horloge sur place ? Aucun réglage ne le permet depuis la version 1.4.0, pas même pour l'heure d'été, et `test_rtc` ne règle qu'une horloge qui a perdu l'heure. Le programme refuse aussi toute année après 2030. Depuis le brief 0001, une horloge qui a perdu l'heure garde la porte fermée à chaque démarrage : la remettre à l'heure devient plus pressant | l'auteur |
 | **Q5** — La correction du 9 février 2026 a-t-elle supprimé les fausses erreurs de fins de course ? Son commit dit « à valider terrain » | l'auteur, qui a la porte sous les yeux |
 | **Q6** — Quelle alimentation est vraiment montée ? Fusible de 1 A dans [components_list](../docs/components_list.md), de 2 A dans [wiring_guide](../docs/wiring_guide.md). Le module d'horloge est en 5 V dans ce guide, et semble relié au 3,3 V sur le schéma du [magasin](MAGASIN.md) | l'auteur, boîtier ouvert |
 | **Q7** — Faut-il décrire le montage réel ? [assembly_guide](../docs/assembly_guide.md) est générique ; les photos montrent un motoréducteur et un tambour en bois qui enroule une corde, dans le boîtier | l'auteur |
