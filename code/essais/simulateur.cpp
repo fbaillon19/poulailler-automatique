@@ -31,7 +31,8 @@ long joursDepuis1970(int annee, int mois, int jour) {
 
 // L'année 2000 sert aux essais d'horloge aberrante : 1er janvier.
 long jourDeDepart(int annee) {
-  return annee == 2000 ? joursDepuis1970(2000, 1, 1) : joursDepuis1970(annee, 6, 15);
+  // En janvier : l'heure locale y est celle de l'horloge
+  return annee == 2000 ? joursDepuis1970(2000, 1, 1) : joursDepuis1970(annee, 1, 15);
 }
 
 bool monte() { return sorties[MOTEUR_PIN1] == HIGH && sorties[MOTEUR_PIN2] == LOW; }
@@ -95,6 +96,13 @@ bool horlogeAPerduLHeure = false;
 bool horlogeAbsente = false;
 bool hautMuet = false;
 bool basMuet = false;
+int32_t positionEncodeur = 0;
+unsigned long ecritures = 0;
+void reglerDate(int annee, int mois, int jour, int heure, int minute) {
+  debutHorloge = joursDepuis1970(annee, mois, jour) * 86400L + heure * 3600L +
+                 minute * 60L - temps / 1000;
+}
+void reparerHorloge() { horlogeFigee = false; }
 bool porteAuteur = false;
 double obstacleCm = 0;
 double hauteurMaxCm = 0;
@@ -162,14 +170,35 @@ void delay(unsigned long ms) {
   temps += ms;
 }
 
-uint16_t DateTime::year() const {
-  long z = s / 86400 + 719468;
+namespace {
+
+struct Jour { int annee, mois, jour; };
+
+Jour dateDe(uint32_t secondes) {
+  long z = secondes / 86400 + 719468;
   const long ere = z / 146097;
   const unsigned je = z - ere * 146097;
   const unsigned aa = (je - je / 1460 + je / 36524 - je / 146096) / 365;
   const unsigned ja = je - (365 * aa + aa / 4 - aa / 100);
   const unsigned mp = (5 * ja + 2) / 153;
-  return aa + ere * 400 + (mp >= 10);
+  const int mois = mp < 10 ? mp + 3 : mp - 9;
+  return {static_cast<int>(aa + ere * 400) + (mois <= 2), mois,
+          static_cast<int>(ja - (153 * mp + 2) / 5 + 1)};
+}
+
+}  // namespace
+
+DateTime::DateTime(uint16_t annee, uint8_t mois, uint8_t jour, uint8_t heure,
+                   uint8_t minute, uint8_t seconde)
+    : s(joursDepuis1970(annee, mois, jour) * 86400L + heure * 3600L + minute * 60L + seconde) {}
+uint16_t DateTime::year() const { return dateDe(s).annee; }
+uint8_t DateTime::month() const { return dateDe(s).mois; }
+uint8_t DateTime::day() const { return dateDe(s).jour; }
+
+void RTC_DS3231::adjust(const DateTime &date) {
+  debutHorloge = date.unixtime() - temps / 1000;
+  sim::horlogeAPerduLHeure = false;
+  ++sim::ecritures;
 }
 
 bool RTC_DS3231::begin() { return !sim::horlogeAbsente; }

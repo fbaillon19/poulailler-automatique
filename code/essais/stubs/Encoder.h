@@ -1,9 +1,10 @@
-// Encodeur qu'on ne tourne pas : aucun critère ne porte sur la rotation.
+// L'encodeur : sa position est celle que règle un essai.
 #pragma once
 #include <cstdint>
+#include "simulateur.h"
 
 class Encoder {
 public:
   Encoder(uint8_t, uint8_t) {}
-  int32_t read() { return 0; }
+  int32_t read() { return sim::positionEncodeur; }
 };

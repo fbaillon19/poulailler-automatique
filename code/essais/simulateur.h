@@ -1,5 +1,6 @@
 // L'Arduino et la porte simulés : ce qu'un essai règle et ce qu'il mesure.
 #pragma once
+#include <cstdint>
 #include <string>
 
 namespace sim {
@@ -23,6 +24,11 @@ extern bool basMuet;               // contact bas jamais actif
 // montée, 80 cm de corde sur un tambour, et 5 % de redescente une fois en haut.
 // Sans porteAuteur : la porte de 8 s, sans corde. porteBloquee la coince.
 const double HAUT_CM = 50;
+extern int32_t positionEncodeur;   // 4 pas par cran ; un cran « + » la diminue
+extern unsigned long ecritures;    // nombre de rtc.adjust()
+void reglerDate(int annee, int mois, int jour, int heure, int minute);
+void reparerHorloge();             // l'horloge figée repart
+
 extern bool porteAuteur;
 extern double obstacleCm;          // la porte ne descend pas dessous ; 0 : rien
 void placerPorte(double cm);

@@ -295,6 +295,7 @@ void redescendreEtSignaler(unsigned long montee) {
   arreterMoteur();
   Serial.println(F("ERREUR: Capteur BAS collé!"));
   leverErreurFinDeCourse();
+  erreurSeLeveSeule = true;  // le gel finit par lâcher
 }
 
 // Appelée au démarrage, et après l'acquittement d'une erreur quand les fins de
@@ -320,6 +321,7 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   if (hautActif && basActif) {
     Serial.println(F("ERREUR: Les deux capteurs sont activés!"));
     erreurActuelle = ERREUR_CAPTEURS_INCOHERENTS;
+    erreurSeLeveSeule = true;
     return;
   }
   

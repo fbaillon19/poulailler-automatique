@@ -1,5 +1,6 @@
 // Les essais, un par critère des briefs 0001 (E1 à E16) et
-// 0002 (A1 à A15), 0004 (S1 à S13) et 0005 (P1 à P26).
+// 0002 (A1 à A15), 0004 (S1 à S13) et 0005 (P1 à P26)
+// et 0006 (H0 à H16).
 //   essais            lance tous les cas, chacun dans un processus neuf
 //   essais <numéro>   lance un seul cas
 #include <cstdio>
@@ -1277,6 +1278,42 @@ void p26() {
   eteint();
 }
 
+// --- Brief 0006 -----------------------------------------------------------
+
+[[maybe_unused]] void demarrerDate(int annee, int mois, int jour, int heure, int minute) {
+  sim::reglerDate(annee, mois, jour, heure, minute);
+  setup();
+  sim::msMoteur = 0;
+}
+
+// Basse collée à 18 h, erreur acquittée, puis basse libérée à 20 h.
+void collageAcquitte() {
+  jusqua(18, 0);
+  sim::basColle = true;
+  tourner(40000);
+  verifie(erreurFinDeCourse(), "erreur de fin de course");
+  acquitter();
+  tourner(40000);
+  verifie(erreurFinDeCourse(), "l'erreur revient");
+  jusqua(20, 0);
+  sim::basColle = false;
+  tourner(35000);
+  aucunCode();
+  jusqua(23, 15);
+}
+
+void h0_contacts() {
+  demarrer(12, 0);
+  collageAcquitte();
+  fermee("à 23 h 15");
+}
+
+void h0_verification() {
+  demarrerAuteur(12, 0);
+  collageAcquitte();
+  estFermee("à 23 h 15");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -1373,6 +1410,8 @@ const Cas CAS[] = {
   {"P24", "appui bref, basse collée", p24},
   {"P25", "haute collée, porte ouverte", p25},
   {"P26", "temporisation à cheval sur 23 h", p26},
+  {"H0", "collage acquitté, deux contacts actifs", h0_contacts},
+  {"H0", "collage acquitté, basse vérifiée", h0_verification},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 

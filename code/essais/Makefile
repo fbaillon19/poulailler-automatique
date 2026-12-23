@@ -7,7 +7,7 @@ CXXFLAGS = -std=c++17 -O2 -Wall -Istubs -I. -I$(SOURCES)
 SOURCES  = ../poulailler_automatique
 
 OBJETS = build/programme.o build/rotary_encoder.o build/simulateur.o build/essais.o
-ENTETES = $(wildcard stubs/*.h) simulateur.h $(SOURCES)/rotary_encoder.h
+ENTETES = $(wildcard stubs/*.h) simulateur.h bascules.h $(SOURCES)/rotary_encoder.h
 
 .PHONY: essais clean
 essais: build/essais
