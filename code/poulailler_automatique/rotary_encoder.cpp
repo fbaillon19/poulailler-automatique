@@ -44,10 +44,8 @@ const uint32_t VERY_LONG_PRESS_TIME = 5000; // 5s pour acquittement erreur
 static Encoder *encoder = nullptr;
 
 static int32_t position = 0;
-static int32_t lastPosition = 0;
 
 static bool buttonState = false;
-static bool lastButtonState = false;
 static uint32_t lastButtonChange = 0;
 static uint32_t buttonPressTime = 0;
 static bool longPressDetected = false;
@@ -300,6 +298,8 @@ static void onEncoderButtonClick() {
         sauvegarderParametres();
         lcd.clear();
         eteindreLCD();
+        break;
+      case MODE_NORMAL:  // traité plus haut
         break;
     }
     

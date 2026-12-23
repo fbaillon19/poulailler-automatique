@@ -761,6 +761,12 @@ void afficherMessageErreur() {
       lcd.setCursor(0, 1);
       lcd.print(F("RTC fige"));
       break;
+      
+    // Pas d'écran à part : une alerte s'affiche dans l'affichage normal
+    case AUCUNE_ERREUR:
+    case ALERTE_CAPTEUR_LUMIERE:
+    case ALERTE_TENSION_FAIBLE:
+      break;
   }
 }
 
