@@ -184,14 +184,24 @@ bloquant. Les critères ajoutés ont été exécutés dans le simulateur de Cowo
 
 ## Clôture
 
-- [ ] Le retour est commité dans `retours/`
-- [ ] `contexte/REPRISE.md` est à jour
-- [ ] `docs/utilisation.md`, `docs/testing/software_tests.md`,
+- [x] Le retour est commité dans `retours/`
+- [x] `contexte/REPRISE.md` est à jour
+- [x] `docs/utilisation.md`, `docs/testing/software_tests.md`,
   `docs/testing/troubleshooting.md`, `CHANGELOG.md`, `code/CLAUDE.md` et le plan
   du `README.md` sont à jour (Cowork)
-- [ ] Le glossaire tient les termes signalés par le retour
-- [ ] La barrière passe sur le `HEAD` commité
+- [x] Le glossaire tient les termes signalés par le retour
+- [x] La barrière passe sur le `HEAD` commité
 
 ## Bilan
 
-*Écrit par Cowork à la clôture, à partir du retour.*
+Clos le 2026-12-23, sur le [retour](../../retours/0001-retour-securite-porte.md).
+E1 à E18 et M1 à M3 sont satisfaits. Cowork a relancé les essais sur `2736972`,
+et ses propres essais, écrits à part, passent aussi ; l'intégration continue
+passe avec GNU `g++`.
+
+- **Écart au brief** : le programme a été téléversé par Claude Code, à la demande
+  de l'auteur, et non par l'auteur.
+- **Erreur du brief** : E18 et la documentation donnaient *Old Bootloader* ; la
+  carte montée ne répond qu'au réglage *ATmega328P*.
+- **Trouvé en chemin** : l'acquittement d'une erreur de fin de course peut laisser
+  la porte ouverte la nuit — [REPRISE](../REPRISE.md), Q13.

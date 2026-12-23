@@ -109,7 +109,7 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 
 2. Condition checks
    □ Time later than the minimum closing time: □ OK
-   □ No error or alert displayed (they suspend automatic closing): □ OK
+   □ No error displayed (it suspends automatic closing), no light alert (the door then closes at the maximum closing time only): □ OK
    □ Door actually open: □ OK
    □ Sensor clean and accessible: □ OK
 ```

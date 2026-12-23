@@ -44,6 +44,7 @@ poulailler/
 │   └── gabarits/        gabarits d'ADR, de brief et de retour
 ├── code/                le programme de l'Arduino
 │   ├── CLAUDE.md        règles techniques du composant
+│   ├── essais/          le simulateur et ses essais
 │   └── poulailler_automatique/  le croquis et la gestion de l'encodeur
 ├── docs/                utilisation, câblage, composants, montage
 │   └── testing/         procédures d'essai, dépannage, croquis d'essai
@@ -54,9 +55,10 @@ poulailler/
 
 ## Vérifier
 
-Depuis la racine, avec Python 3 et la seule bibliothèque standard :
+Depuis la racine, avec Python 3 et sa seule bibliothèque standard :
 
 ```bash
 python3 tools/coherence.py
 python3 -m unittest tools.test_coherence
+make -C code/essais          # demande g++
 ```

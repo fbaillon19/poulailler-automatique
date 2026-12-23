@@ -17,8 +17,15 @@
 
 ## Au démarrage
 
-⚠️ À chaque mise sous tension, la porte se ferme complètement puis s'ouvre
-complètement, quelle que soit l'heure, pour vérifier les deux fins de course.
+⚠️ À chaque mise sous tension, la porte bouge : elle se ferme complètement, puis
+s'ouvre complètement, pour vérifier les deux fins de course. Elle **reste
+fermée** dans deux cas :
+
+- entre l'heure maximum de fermeture et l'heure d'ouverture ; elle s'ouvre alors
+  à l'heure d'ouverture ;
+- si l'horloge a perdu l'heure, même en plein jour, et à chaque mise sous tension
+  jusqu'à ce qu'elle soit remise à l'heure. La LED clignote alors toutes les
+  0,5 s, ou l'écran affiche `Heure aberrante`. Un appui bref ouvre la porte.
 
 ## L'encodeur
 
@@ -78,8 +85,24 @@ temporisation.
 | `ALERTE TENSION` / `Batterie faible` | moins de 4,5 V sur l'Arduino | vérifier l'alimentation |
 | `ERR OBSTACLE` | délai dépassé pendant un mouvement | dégager la porte, puis appui bref |
 
-⚠️ **Les erreurs et les alertes suspendent toutes l'ouverture et la fermeture
-automatiques**, jusqu'à l'appui de 5 s.
+⚠️ **Une erreur (`ERR:`) suspend l'ouverture et la fermeture automatiques**,
+jusqu'à l'appui de 5 s. Une porte ouverte le reste, même la nuit.
+
+⚠️ **Après une erreur de fin de course, ne pas se contenter de l'appui de 5 s** :
+une fois la panne réparée, couper et remettre le courant. Sinon la porte, même
+ouverte, peut être crue fermée et ne pas se fermer la nuit.
+
+Une alerte ne suspend rien :
+
+- **tension** : la porte fonctionne comme d'habitude ;
+- **lumière** : la fermeture à la nuit est remplacée par la fermeture de secours,
+  à l'heure maximum. Réparer le capteur avant d'acquitter : l'acquittement rend la
+  main à la lumière.
+
+L'écran n'affiche ni `ERR OBSTACLE` ni la temporisation tant qu'une alerte y est.
+
+Le moteur est surveillé en permanence : il s'arrête à la fin de course ou au délai
+maximal, même pendant les réglages, une erreur ou une alerte.
 
 ## La LED
 

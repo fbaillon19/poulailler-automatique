@@ -34,6 +34,8 @@ du programme a des identifiants français ; ils sont donnés quand ils diffèren
 | **un obstacle** | un délai maximal dépassé, quelle qu'en soit la cause — `ERREUR_OBSTACLE` | — |
 | **une erreur** | une panne des fins de course ou de l'horloge — `ERREUR_…` | « une alerte » |
 | **une alerte** | un défaut de lumière ou de tension — `ALERTE_…` | « une erreur » |
+| **la butée** | la fin de course atteinte alors que le moteur tourne encore | — |
+| **une heure fiable** | une heure que l'horloge n'a pas perdue, et dont le programme accepte l'année — `lostPower()`, `anneeRTCValide()` | — |
 | **le simulateur** | le programme réel, exécuté sur un ordinateur avec un Arduino et une porte simulés | « le banc », qui est du matériel |
 | **acquitter** | effacer une erreur ou une alerte, par l'appui de 5 s | « réinitialiser » |
 | **l'encodeur** | le bouton rotatif KY-040, qui tourne et s'enfonce | « le bouton », qui est l'ancien bouton-poussoir |

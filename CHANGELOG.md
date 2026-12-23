@@ -7,11 +7,17 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
 
 ---
 
-## [Non publié] — du 13 janvier au 9 février 2026
+## [Non publié] — du 13 janvier au 23 décembre 2026
 
 Le programme se présente toujours comme la version 1.4.0.
 
+### 🔧 Modifié
+- **Démarrage la nuit, ou avec une horloge qui a perdu l'heure** : la porte se ferme et le reste (23 décembre)
+- **Alertes** : elles ne suspendent plus l'automatique ; avec une alerte de lumière, la porte se ferme à l'heure maximum (23 décembre)
+
 ### 🐛 Corrigé
+- **Moteur sans surveillance** pendant les réglages, une erreur ou une alerte (23 décembre)
+- **Erreur masquée par une alerte** : la plus grave reste affichée (23 décembre)
 - **Horloge déclarée figée à tort** : comparaison de la date complète, et non de l'heure (13 janvier)
 - **Capteur de lumière déclaré hors service la nuit** : un seul test par jour, à 13 h, confirmé une minute après (14 et 19 janvier)
 - **Fins de course déclarées incohérentes à tort** : vérification avant chaque mouvement, répétée après 3 s (9 février)
