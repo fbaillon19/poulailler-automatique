@@ -318,6 +318,13 @@ static void onEncoderButtonLongPress() {
     return;
   }
   
+  // Tant qu'une erreur ou une alerte est affichée, l'appui long ne fait rien :
+  // l'acquittement (5 s) ne doit pas ouvrir les réglages au passage.
+  if (erreurActuelle != 0) {  // AUCUNE_ERREUR = 0
+    Serial.println(F("  → Ignoré (erreur ou alerte à acquitter)"));
+    return;
+  }
+  
   derniereActivite = millis();
   dernierRafraichissementLCD = 0;
   

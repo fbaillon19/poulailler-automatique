@@ -11,6 +11,8 @@ extern int tensionMv;              // tension que readVcc() doit trouver
 extern bool appui;                 // encodeur enfoncé
 extern bool porteBloquee;
 extern bool deuxFinsDeCourse;      // les deux contacts actifs en permanence
+extern bool hautColle;             // contact haut actif quoi qu'il arrive
+extern bool basColle;              // contact bas actif quoi qu'il arrive
 extern bool horlogeAPerduLHeure;   // rtc.lostPower()
 
 // Mesures
@@ -20,6 +22,7 @@ extern unsigned long msContreButee;    // dont : fin de course du sens déjà ac
 
 void reglerHorloge(int annee, int heure, int minute);
 void changerAnnee(int annee);          // garde l'heure du jour
+void figerHorloge();                   // rtc.now() ne bouge plus
 bool moteurEnMarche();
 
 }  // namespace sim

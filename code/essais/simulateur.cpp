@@ -13,6 +13,8 @@ const int ENCODER_SW = 5;
 unsigned long temps = 0;
 uint32_t debutHorloge = 0;  // secondes Unix à millis() == 0
 int sorties[20] = {0};
+bool horlogeFigee = false;
+uint32_t heureFigee = 0;
 
 // Jours depuis le 1970-01-01 (calendrier grégorien)
 long joursDepuis1970(int annee, int mois, int jour) {
@@ -51,6 +53,8 @@ int tensionMv = 5000;
 bool appui = false;
 bool porteBloquee = false;
 bool deuxFinsDeCourse = false;
+bool hautColle = false;
+bool basColle = false;
 bool horlogeAPerduLHeure = false;
 unsigned long positionMs = COURSE_MS / 2;
 unsigned long msMoteur = 0;
@@ -65,6 +69,11 @@ void changerAnnee(int annee) {
   debutHorloge = jourDeDepart(annee) * 86400L + maintenant % 86400 - temps / 1000;
 }
 
+void figerHorloge() {
+  heureFigee = debutHorloge + temps / 1000;
+  horlogeFigee = true;
+}
+
 bool moteurEnMarche() { return monte() || descend(); }
 
 }  // namespace sim
@@ -75,9 +84,10 @@ void digitalWrite(int broche, int valeur) { sorties[broche] = valeur; }
 int digitalRead(int broche) {
   switch (broche) {
     case FIN_COURSE_HAUT:
-      return sim::deuxFinsDeCourse || sim::positionMs >= sim::COURSE_MS ? LOW : HIGH;
+      return sim::deuxFinsDeCourse || sim::hautColle || sim::positionMs >= sim::COURSE_MS ? LOW
+                                                                          : HIGH;
     case FIN_COURSE_BAS:
-      return sim::deuxFinsDeCourse || sim::positionMs == 0 ? LOW : HIGH;
+      return sim::deuxFinsDeCourse || sim::basColle || sim::positionMs == 0 ? LOW : HIGH;
     case ENCODER_SW:
       return sim::appui ? LOW : HIGH;
     default:
@@ -111,4 +121,6 @@ uint16_t DateTime::year() const {
 }
 
 bool RTC_DS3231::lostPower() { return sim::horlogeAPerduLHeure; }
-DateTime RTC_DS3231::now() { return DateTime(debutHorloge + temps / 1000); }
+DateTime RTC_DS3231::now() {
+  return DateTime(horlogeFigee ? heureFigee : debutHorloge + temps / 1000);
+}

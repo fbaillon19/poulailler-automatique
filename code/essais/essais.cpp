@@ -1,4 +1,5 @@
-// Les essais, un par critère du brief 0001 (E1 à E16).
+// Les essais, un par critère des briefs 0001 (E1 à E16) et
+// 0002 (A1 à A15).
 //   essais            lance tous les cas, chacun dans un processus neuf
 //   essais <numéro>   lance un seul cas
 #include <cstdio>
@@ -19,7 +20,8 @@ extern uint8_t erreurActuelle;
 
 namespace {
 
-const uint8_t AUCUNE = 0, CAPTEURS_INCOHERENTS = 1, RTC_ABERRANT = 3;
+const uint8_t AUCUNE = 0, CAPTEURS_INCOHERENTS = 1, FIN_COURSE_HS = 2;
+const uint8_t RTC_ABERRANT = 3, RTC_FIGE = 4;
 const uint8_t ALERTE_LUMIERE = 10, ALERTE_TENSION = 11;
 const unsigned long TOLERANCE_BUTEE_MS = 100;
 
@@ -339,6 +341,138 @@ void e16_egale_ouverture() {
   ouverte("à la fin de setup()");
 }
 
+// --- Brief 0002 -----------------------------------------------------------
+
+// Appui de 5,5 s, écran allumé. Rend l'instant du passage des 5 s.
+unsigned long acquitter() {
+  allumerEcran();
+  const unsigned long cinqSecondes = millis() + 5000;
+  appuyer(5500);
+  return cinqSecondes;
+}
+
+// Jusqu'à « delai » après l'instant donné.
+void tournerDepuis(unsigned long instant, unsigned long delai) {
+  while (millis() < instant + delai) loop();
+}
+
+void sansReglages() { verifie(modeActuel == MODE_NORMAL, "pas de réglages"); }
+void aucunCode() { verifie(erreurActuelle == AUCUNE, "aucun code"); }
+void moteurJamaisLance() { verifie(sim::msMoteur == 0, "moteur jamais lancé"); }
+
+// Deux fins de course actives au démarrage, porte en haut : la basse est collée.
+void demarrerBasseCollee(int heure) {
+  sim::positionMs = sim::COURSE_MS;
+  sim::basColle = true;
+  demarrer(heure, 0);
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "ERREUR_CAPTEURS_INCOHERENTS");
+}
+
+void repareeEtOuverte() {
+  aucunCode();
+  sansReglages();
+  moteurJamaisLance();
+  verifie(porteOuverte, "porteOuverte vrai");
+  sim::lumiere = 0;
+  jusqua(17, 20);
+  fermee("à 17 h 20");
+}
+
+void a2() {
+  sim::positionMs = 0;
+  sim::hautColle = true;
+  demarrer(12, 0);
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "ERREUR_CAPTEURS_INCOHERENTS");
+  sim::hautColle = false;
+  acquitter();
+  verifie(!porteOuverte, "porteOuverte faux");
+  moteurJamaisLance();
+  sansReglages();
+  aucunCode();
+  jusqua(6, 59);
+  fermee("à 6 h 59");
+  jusqua(7, 2);
+  ouverte("à 7 h 02");
+}
+
+// Porte bloquée à mi-course dès la mise sous tension.
+void demarrerBloquee(int heure) {
+  sim::porteBloquee = true;
+  demarrer(heure, 0);
+  verifie(erreurActuelle == FIN_COURSE_HS, "ERREUR_CAPTEUR_FIN_COURSE_HS");
+}
+
+void a7() {
+  demarrer(12, 0);
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  sim::tensionMv = 5000;
+  allumerEcran();
+  appuyer(3000);
+  sansReglages();
+  verifie(erreurActuelle == ALERTE_TENSION, "l'alerte reste");
+  acquitter();
+  aucunCode();
+  sansReglages();
+  moteurJamaisLance();
+}
+
+// Fermeture manuelle arrêtée à mi-course par un obstacle.
+void obstacleAMiCourse() {
+  allumerEcran();
+  appuiBref();
+  tourner(4000);
+  sim::porteBloquee = true;
+  tourner(30000);
+  verifie(etatActuel == ERREUR_OBSTACLE && sim::positionMs > 0 && sim::positionMs < sim::COURSE_MS,
+          "porte arrêtée à mi-course par un obstacle");
+}
+
+void a8() {
+  demarrer(12, 0);
+  obstacleAMiCourse();
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  sim::tensionMv = 5000;
+  sim::msMoteur = 0;
+  acquitter();
+  aucunCode();
+  moteurJamaisLance();
+  verifie(etatActuel == ERREUR_OBSTACLE, "etatActuel vaut encore ERREUR_OBSTACLE");
+}
+
+void a9() {
+  sim::deuxFinsDeCourse = true;
+  demarrer(12, 0);
+  allumerEcran();
+  appuyer(3000);
+  sansReglages();
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "l'erreur reste");
+}
+
+void a10() {
+  demarrer(12, 0);
+  allumerEcran();
+  appuiBref();
+  sim::changerAnnee(2000);
+  loop();
+  verifie(erreurActuelle == RTC_ABERRANT && sim::moteurEnMarche(),
+          "erreur d'horloge, moteur en marche");
+  sim::changerAnnee(2026);
+  const unsigned long t = acquitter();
+  verifie(sim::moteurEnMarche(), "acquittée avant la fin de la course");
+  tournerDepuis(t, 20000);
+  fermee("20 s après");
+  sansReglages();
+}
+
+void a15() {
+  demarrer(12, 0);
+  allumerEcran();
+  appuyer(1600);
+  verifie(modeActuel == MODE_REGLAGE_HEURE_OUVERTURE, "réglages ouverts");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -369,6 +503,12 @@ const Cas CAS[] = {
   {"E16", "heure maximum à 0 h 30, démarrage à 23 h", e16_apres_minuit_23h},
   {"E16", "heure maximum à 0 h 30, démarrage à 2 h", e16_apres_minuit_2h},
   {"E16", "heure maximum égale à l'ouverture, démarrage à 2 h", e16_egale_ouverture},
+  {"A2", "haute réparée, porte fermée", a2},
+  {"A7", "appui sur une alerte de tension", a7},
+  {"A8", "obstacle conservé après une alerte", a8},
+  {"A9", "appui de 3 s pendant une erreur", a9},
+  {"A10", "acquittement pendant une fermeture", a10},
+  {"A15", "sans code, les réglages s'ouvrent", a15},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 
