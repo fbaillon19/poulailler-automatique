@@ -30,3 +30,20 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: make -C code/essais
+
+  programme:
+    name: Compilation du programme avec PlatformIO
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: pip install platformio==6.1.19
+      - name: Programme
+        run: pio run -d code
+      - name: Croquis test_rtc
+        env:
+          PLATFORMIO_SRC_DIR: ${{ github.workspace }}/docs/testing/test_codes/test_rtc
+          PLATFORMIO_BUILD_DIR: ${{ github.workspace }}/code/.pio/build_test_rtc
+        run: pio run -d code
