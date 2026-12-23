@@ -127,11 +127,13 @@ Sept points le 2026-12-23, dont un bloquant. Cowork a exécuté les critères aj
 
 ## Clôture
 
-- [ ] Retour commité, intégration continue vérifiée
-- [ ] `docs/utilisation.md`, `code/CLAUDE.md` et `CHANGELOG.md` à jour (Cowork)
-- [ ] `contexte/REPRISE.md` à jour
-- [ ] Barrière sans signalement sur le `HEAD`
+- [x] Retour commité, intégration continue vérifiée
+- [x] `docs/utilisation.md`, `code/CLAUDE.md` et `CHANGELOG.md` à jour (Cowork)
+- [x] Point de reprise mis à jour
+- [x] Barrière sans signalement sur le `HEAD`
 
 ## Bilan
 
-*À écrire par Cowork.*
+Clôture le 2026-12-23 : S1 à S16 et M1 sont satisfaits, d'après le
+[retour](../../retours/0004-retour-ecran-alerte.md). Cowork l'a vérifié avec ses
+propres essais sur `e86b3dd` ; l'intégration continue y passe. Aucun écart.

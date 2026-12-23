@@ -33,6 +33,7 @@ pio device monitor -d code         # moniteur série ; redémarre sans doute la 
   téléchargée.
 - **La carte montée** répond à 115200 bauds : c'est `nanoatmega328new`, et non
   `nanoatmega328`.
+- **Un avertissement dans nos sources fait échouer la compilation** (`-Werror`).
 - Un fichier `.ino.cpp` resté après une compilation interrompue se supprime.
 - L'intégration continue compile le programme et `test_rtc` à chaque envoi.
 
@@ -68,6 +69,6 @@ porte simulés ; l'intégration continue le lance à chaque envoi :
 make -C code/essais
 ```
 
-Il ne vérifie ni l'écran, ni la LED, ni la rotation de l'encodeur, et ses entiers
-sont plus larges que ceux du Nano. Les essais sur le matériel :
+Il montre aussi l'écran, caractère par caractère, et la LED. Il ne vérifie pas la
+rotation de l'encodeur, et ses entiers sont plus larges que ceux du Nano. Les essais sur le matériel :
 [docs/testing](../docs/testing/README.md).

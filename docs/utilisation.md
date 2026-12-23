@@ -39,7 +39,8 @@ fermée** dans deux cas :
 Tant qu'une erreur ou une alerte est affichée, l'appui de 1,5 s ne fait rien :
 acquitter d'abord pour entrer dans les réglages.
 
-L'écran s'éteint après 30 s sans action.
+L'écran s'éteint après 30 s sans action, sauf pendant un mouvement, une
+temporisation, un obstacle ou une erreur.
 
 ## Les réglages
 
@@ -77,7 +78,8 @@ téléverser de nouveau le programme :
 
 La première ligne alterne l'heure et la lumière mesurée (`Lum:`) toutes les
 3 s. La seconde donne l'état de la porte, ou `Ferme dans … mn` pendant la
-temporisation.
+temporisation. `ERR OBSTACLE` passe avant `Ferme dans … mn`. Pendant une alerte, le
+nom de l'alerte prend la première ligne.
 
 | Message | Sens | Que faire |
 |---|---|---|
@@ -85,8 +87,8 @@ temporisation.
 | `ERR: CAPTEUR` / `Fin course HS` | une fin de course n'a pas répondu au démarrage | vérifier la fin de course et la course de la porte |
 | `ERR: HORLOGE` / `Heure aberrante` | l'année lue est hors de 2025-2030 | régler l'horloge, changer sa pile |
 | `ERR: HORLOGE` / `RTC fige` | l'horloge n'avance plus | vérifier le module d'horloge |
-| `ALERTE LUMIERE` / `Val extreme` | lumière nulle à 13 h, confirmée une minute après | vérifier le capteur ; l'alerte s'efface à 13 h le lendemain s'il répond |
-| `ALERTE TENSION` / `Batterie faible` | moins de 4,5 V sur l'Arduino | vérifier l'alimentation |
+| `ALERTE LUMIERE` | lumière nulle à 13 h, confirmée une minute après | vérifier le capteur ; l'alerte s'efface à 13 h le lendemain s'il répond |
+| `ALERTE TENSION` | moins de 4,5 V sur l'Arduino | vérifier l'alimentation |
 | `ERR OBSTACLE` | délai dépassé pendant un mouvement | dégager la porte, puis appui bref |
 
 ⚠️ **Une erreur (`ERR:`) suspend l'ouverture et la fermeture automatiques**,
@@ -114,7 +116,7 @@ Une alerte ne suspend rien :
   à l'heure maximum. Réparer le capteur avant d'acquitter : l'acquittement rend la
   main à la lumière.
 
-L'écran n'affiche ni `ERR OBSTACLE` ni la temporisation tant qu'une alerte y est.
+L'écran montre à la fois l'alerte, en haut, et ce que fait la porte, en bas.
 
 Le moteur est surveillé en permanence : il s'arrête à la fin de course ou au délai
 maximal, même pendant les réglages, une erreur ou une alerte.
