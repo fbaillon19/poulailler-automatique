@@ -9,6 +9,7 @@ namespace {
 const int MOTEUR_PIN1 = 7, MOTEUR_PIN2 = 6;
 const int FIN_COURSE_HAUT = 8, FIN_COURSE_BAS = 9;
 const int ENCODER_SW = 5;
+const int LED_COUPURE = 3;
 
 unsigned long temps = 0;
 uint32_t debutHorloge = 0;  // secondes Unix à millis() == 0
@@ -54,6 +55,11 @@ bool appui = false;
 bool porteBloquee = false;
 bool deuxFinsDeCourse = false;
 bool hautColle = false;
+std::string ecran[2] = {std::string(COLONNES, ' '), std::string(COLONNES, ' ')};
+bool ecranAllume = false;
+bool debordement = false;
+unsigned long effacements = 0;
+bool ledAllumee() { return sorties[LED_COUPURE] == HIGH; }
 bool basColle = false;
 bool horlogeAPerduLHeure = false;
 unsigned long positionMs = COURSE_MS / 2;

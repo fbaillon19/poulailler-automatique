@@ -1,5 +1,6 @@
 // L'Arduino et la porte simulés : ce qu'un essai règle et ce qu'il mesure.
 #pragma once
+#include <string>
 
 namespace sim {
 
@@ -19,6 +20,14 @@ extern bool horlogeAPerduLHeure;   // rtc.lostPower()
 extern unsigned long positionMs;       // 0 = en bas, COURSE_MS = en haut
 extern unsigned long msMoteur;         // temps moteur en marche
 extern unsigned long msContreButee;    // dont : fin de course du sens déjà active
+
+// Écran et LED
+const int COLONNES = 16;
+extern std::string ecran[2];       // les deux lignes affichées
+extern bool ecranAllume;           // rétroéclairage
+extern bool debordement;           // on a écrit au-delà de la 16e colonne
+extern unsigned long effacements;  // nombre de clear()
+bool ledAllumee();
 
 void reglerHorloge(int annee, int heure, int minute);
 void changerAnnee(int annee);          // garde l'heure du jour

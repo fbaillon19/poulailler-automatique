@@ -421,12 +421,13 @@ void loop() {
     }
   }
   
-  // Extinction automatique LCD (seulement en mode normal)
+  // Extinction automatique LCD (seulement en mode normal ; une alerte ne
+  // l'empêche pas, une erreur si)
   if (lcdAllume && 
       modeActuel == MODE_NORMAL && 
       etatActuel == ARRET && 
       !lumiereFaibleDetectee && 
-      erreurActuelle == AUCUNE_ERREUR &&
+      !erreurEnCours() &&
       (millis() - derniereActivite > TIMEOUT_LCD)) {
     Serial.println(F("Extinction auto LCD"));
     eteindreLCD();
@@ -436,7 +437,8 @@ void loop() {
   if (lcdAllume && (millis() - dernierRafraichissementLCD >= INTERVALLE_RAFRAICHISSEMENT_LCD)) {
     dernierRafraichissementLCD = millis();
     
-    if (erreurActuelle != AUCUNE_ERREUR) {
+    // Une erreur prend tout l'écran ; une alerte seulement la ligne 1
+    if (erreurEnCours()) {
       afficherMessageErreur();
     } else {
       gererAffichageLCD(maintenant);
@@ -759,18 +761,6 @@ void afficherMessageErreur() {
       lcd.setCursor(0, 1);
       lcd.print(F("RTC fige"));
       break;
-      
-    case ALERTE_CAPTEUR_LUMIERE:
-      lcd.print(F("ALERTE LUMIERE"));
-      lcd.setCursor(0, 1);
-      lcd.print(F("Val extreme"));
-      break;
-      
-    case ALERTE_TENSION_FAIBLE:
-      lcd.print(F("ALERTE TENSION"));
-      lcd.setCursor(0, 1);
-      lcd.print(F("Batterie faible"));
-      break;
   }
 }
 
@@ -799,42 +789,54 @@ void gererAffichageLCD(DateTime maintenant) {
   
   switch (modeActuel) {
     case MODE_NORMAL:
-      // Ligne 1: Alterner heure / luminosité toutes les 3s
-      if (millis() - dernierAlternanceLCD > 3000) {
-        dernierAlternanceLCD = millis();
-        afficherLuminosite = !afficherLuminosite;
-      }
-      
-      if (afficherLuminosite) {
-        int lumiere = analogRead(CAPTEUR_LUMIERE);
-        lcd.print(F("Lum:"));
-        if (lumiere < 10) lcd.print("   ");
-        else if (lumiere < 100) lcd.print("  ");
-        else if (lumiere < 1000) lcd.print(" ");
-        lcd.print(lumiere);
-        lcd.print(F("        "));
+      // Chaque ligne s'écrit sur 16 caractères : rien ne reste du texte
+      // précédent, sans effacer l'écran.
+      // Ligne 1: l'alerte, sinon alterner heure / luminosité toutes les 3s
+      if (erreurActuelle == ALERTE_CAPTEUR_LUMIERE) {
+        lcd.print(F("ALERTE LUMIERE  "));
+      } else if (erreurActuelle == ALERTE_TENSION_FAIBLE) {
+        lcd.print(F("ALERTE TENSION  "));
       } else {
-        if (maintenant.hour() < 10) lcd.print("0");
-        lcd.print(maintenant.hour());
-        lcd.print(":");
-        if (maintenant.minute() < 10) lcd.print("0");
-        lcd.print(maintenant.minute());
-        lcd.print(F("        "));
+        if (millis() - dernierAlternanceLCD > 3000) {
+          dernierAlternanceLCD = millis();
+          afficherLuminosite = !afficherLuminosite;
+        }
+        
+        if (afficherLuminosite) {
+          int lumiere = analogRead(CAPTEUR_LUMIERE);
+          lcd.print(F("Lum:"));
+          if (lumiere < 10) lcd.print("   ");
+          else if (lumiere < 100) lcd.print("  ");
+          else if (lumiere < 1000) lcd.print(" ");
+          lcd.print(lumiere);
+          lcd.print(F("        "));
+        } else {
+          if (maintenant.hour() < 10) lcd.print("0");
+          lcd.print(maintenant.hour());
+          lcd.print(":");
+          if (maintenant.minute() < 10) lcd.print("0");
+          lcd.print(maintenant.minute());
+          lcd.print(F("           "));
+        }
       }
       
-      // Ligne 2: Statut porte
+      // Ligne 2: Statut porte. L'obstacle passe avant la temporisation, qui
+      // repart dès la fermeture lancée et le cacherait.
       lcd.setCursor(0, 1);
       if (etatActuel == OUVERTURE) {
         lcd.print(F("Ouverture...    "));
       } else if (etatActuel == FERMETURE) {
         lcd.print(F("Fermeture...    "));
-      } else if (lumiereFaibleDetectee) {
-        unsigned long tempsRestant = (tempoFermetureMinutes * 60000UL - (millis() - debutLumiereFaible)) / 60000UL;
-        lcd.print(F("Ferme dans "));
-        lcd.print(tempsRestant + 1);
-        lcd.print(F("mn "));
       } else if (etatActuel == ERREUR_OBSTACLE) {
         lcd.print(F("ERR OBSTACLE    "));
+      } else if (lumiereFaibleDetectee) {
+        unsigned long duree = tempoFermetureMinutes * 60000UL;
+        unsigned long ecoule = millis() - debutLumiereFaible;
+        // La temporisation peut être écoulée avant que la logique l'ait vu
+        unsigned long tempsRestant = ecoule < duree ? (duree - ecoule) / 60000UL + 1 : 1;
+        lcd.print(F("Ferme dans "));
+        lcd.print(tempsRestant);
+        lcd.print(tempsRestant < 10 ? F("mn  ") : F("mn "));
       } else {
         lcd.print(porteOuverte ? F("Porte ouverte   ") : F("Porte fermee    "));
       }

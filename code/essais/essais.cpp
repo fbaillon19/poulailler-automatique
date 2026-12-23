@@ -1,5 +1,5 @@
 // Les essais, un par critère des briefs 0001 (E1 à E16) et
-// 0002 (A1 à A15).
+// 0002 (A1 à A15), et 0004 (S1 à S13).
 //   essais            lance tous les cas, chacun dans un processus neuf
 //   essais <numéro>   lance un seul cas
 #include <cstdio>
@@ -570,6 +570,241 @@ void a15() {
   verifie(modeActuel == MODE_REGLAGE_HEURE_OUVERTURE, "réglages ouverts");
 }
 
+// --- Brief 0004 -----------------------------------------------------------
+
+std::string complete(const std::string &texte) {
+  return texte + std::string(sim::COLONNES - texte.size(), ' ');
+}
+
+std::string vu(int ligne) { return "« " + sim::ecran[ligne] + " »"; }
+
+void affiche(int ligne, const std::string &texte) {
+  verifie(sim::ecran[ligne] == complete(texte),
+          "ligne " + std::to_string(ligne + 1) + " « " + complete(texte) + " » (vu " + vu(ligne) + ")");
+}
+
+// La ligne 1 sans code : l'heure ou la luminosité, sur ses 16 caractères.
+bool estHeure() {
+  const std::string &l = sim::ecran[0];
+  return l[2] == ':' && l.substr(5) == std::string(11, ' ');
+}
+bool estLumiere() {
+  const std::string &l = sim::ecran[0];
+  return l.substr(0, 4) == "Lum:" && l.substr(8) == std::string(8, ' ');
+}
+
+void allume() { verifie(sim::ecranAllume, "écran allumé"); }
+void eteint() { verifie(!sim::ecranAllume, "écran éteint"); }
+
+// 4,3 V jusqu'à l'alerte, puis 5 V ; écran allumé ensuite.
+void alerteTension() {
+  sim::tensionMv = 4300;
+  attendreErreur(ALERTE_TENSION, 70000);
+  sim::tensionMv = 5000;
+  allumerEcran();
+  tourner(500);
+}
+
+void alerteLumiere() {
+  jusqua(12, 30);
+  sim::lumiere = 0;
+  jusqua(13, 2);
+  verifie(erreurActuelle == ALERTE_LUMIERE, "alerte de lumière");
+}
+
+void s1() {
+  demarrer(12, 0);
+  alerteTension();
+  affiche(0, "ALERTE TENSION");
+  affiche(1, "Porte ouverte");
+  tourner(31000);
+  eteint();
+  int changements = 0;
+  bool led = sim::ledAllumee();
+  const unsigned long fin = millis() + 10000;
+  while (millis() < fin) {
+    loop();
+    if (sim::ledAllumee() != led) {
+      led = sim::ledAllumee();
+      ++changements;
+    }
+  }
+  verifie(changements >= 9 && changements <= 11,
+          "LED : 9 à 11 changements en 10 s (vu " + std::to_string(changements) + ")");
+}
+
+void s2() {
+  demarrer(12, 0);
+  alerteLumiere();
+  allumerEcran();
+  tourner(500);
+  affiche(0, "ALERTE LUMIERE");
+  affiche(1, "Porte ouverte");
+}
+
+void s3() {
+  demarrer(12, 0);
+  alerteTension();
+  jusqua(17, 0);
+  sim::lumiere = 0;
+  jusqua(17, 5);
+  allume();
+  verifie(sim::ecran[1].rfind("Ferme dans ", 0) == 0, "ligne 2 « Ferme dans » (vu " + vu(1) + ")");
+  affiche(0, "ALERTE TENSION");
+  jusqua(17, 10, -1, 12);
+  affiche(1, "Porte fermee");
+  tourner(40000);
+  eteint();
+}
+
+void s4() {
+  demarrer(12, 0);
+  alerteTension();
+  sim::porteBloquee = true;
+  appuiBref();
+  tourner(500);
+  affiche(0, "ALERTE TENSION");
+  affiche(1, "Fermeture...");
+  tourner(31000);
+  affiche(1, "ERR OBSTACLE");
+  tourner(600000);
+  allume();
+  affiche(0, "ALERTE TENSION");
+  affiche(1, "ERR OBSTACLE");
+}
+
+void s5() {
+  demarrer(12, 0);
+  while (millis() < 50000) loop();
+  allumerEcran();
+  appuyer(1600);
+  sim::tensionMv = 4300;
+  attendreErreur(ALERTE_TENSION, 20000);
+  sim::tensionMv = 5000;
+  tourner(500);
+  verifie(sim::ecran[0].rfind("Ouv:", 0) == 0, "ligne 1 « Ouv: » (vu " + vu(0) + ")");
+  affiche(1, "Tourner encodeur");
+}
+
+void s6() {
+  demarrer(12, 0, 2000);
+  tourner(500);
+  affiche(0, "ERR: HORLOGE");
+  affiche(1, "Heure aberrante");
+  tourner(600000);
+  allume();
+  affiche(0, "ERR: HORLOGE");
+  affiche(1, "Heure aberrante");
+}
+
+void s7() {
+  demarrer(12, 0);
+  bool heure = false, lumiere = false;
+  const unsigned long fin = millis() + 10000;
+  tourner(500);
+  while (millis() < fin) {
+    loop();
+    heure = heure || estHeure();
+    lumiere = lumiere || estLumiere();
+  }
+  verifie(heure && lumiere, "l'heure et « Lum: » alternent");
+  affiche(1, "Porte ouverte");
+  tourner(21000);
+  eteint();
+}
+
+void s8() {
+  demarrer(12, 0);
+  alerteTension();
+  acquitter();
+  aucunCode();
+  tourner(500);
+  for (int i = 0; i < 8; ++i) {
+    verifie(estHeure() || estLumiere(), "ligne 1 : l'heure ou « Lum: », sans reste (vu " + vu(0) + ")");
+    tourner(1000);
+  }
+}
+
+void s9() {
+  demarrer(12, 0);
+  alerteTension();
+  tourner(31000);
+  eteint();
+  sim::msMoteur = 0;
+  appuiBref();
+  tourner(1000);
+  allume();
+  moteurJamaisLance();
+}
+
+// Porte bloquée à la fermeture du soir.
+void obstacleDuSoir(bool avecAlerte) {
+  demarrer(12, 0);
+  if (avecAlerte) alerteTension();
+  jusqua(17, 0);
+  sim::lumiere = 0;
+  jusqua(17, 5);
+  sim::porteBloquee = true;
+  jusqua(17, 12);
+  allumerEcran();
+  tourner(500);
+  affiche(1, "ERR OBSTACLE");
+  const uint32_t fin = heureSimulee() + 3600;
+  while (heureSimulee() < fin) {
+    loop();
+    const bool attendu = sim::ecran[1] == complete("ERR OBSTACLE") ||
+                         sim::ecran[1] == complete("Fermeture...");
+    if (!verifie(attendu, "ligne 2 « ERR OBSTACLE » ou « Fermeture... » (vu " + vu(1) + ")")) return;
+    if (!verifie(sim::ecranAllume, "écran toujours allumé")) return;
+  }
+}
+
+void s10_sans_alerte() { obstacleDuSoir(false); }
+void s10_avec_alerte() { obstacleDuSoir(true); }
+
+void s11() {
+  demarrer(12, 0);
+  alerteLumiere();
+  sim::lumiere = 800;
+  jusqua(12, 59, -1, 50);
+  allumerEcran();
+  jusqua(13, 0, -1, 2);
+  aucunCode();
+  allumerEcran();  // il a pu s'éteindre de lui-même dès la levée
+  tourner(500);
+  allume();
+  for (int i = 0; i < 8; ++i) {
+    verifie(estHeure() || estLumiere(), "ligne 1 : l'heure ou « Lum: », sans reste (vu " + vu(0) + ")");
+    tourner(1000);
+  }
+}
+
+void s12() {
+  demarrer(12, 0);
+  alerteTension();
+  const unsigned long avant = sim::effacements;
+  tourner(10000);
+  allume();
+  verifie(sim::effacements == avant,
+          "aucun clear() en 10 s (vu " + std::to_string(sim::effacements - avant) + ")");
+}
+
+void s13() {
+  demarrer(12, 0);
+  jusqua(17, 0);
+  sim::lumiere = 0;
+  jusqua(17, 9);
+  sim::debordement = false;
+  while (!sim::moteurEnMarche()) {
+    loop();
+    const std::string &l = sim::ecran[1];
+    const bool attendu = l == complete("Ferme dans 2mn") || l == complete("Ferme dans 1mn") ||
+                         l == complete("Fermeture...");
+    if (!verifie(attendu, "ligne 2 : 2mn, 1mn ou Fermeture... (vu " + vu(1) + ")")) return;
+  }
+  verifie(!sim::debordement, "rien au-delà de la 16e colonne");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -615,6 +850,20 @@ const Cas CAS[] = {
   {"A13", "horloge figée : la porte reste fermée", a13},
   {"A14", "erreur survenue dans les réglages", a14},
   {"A15", "sans code, les réglages s'ouvrent", a15},
+  {"S1", "alerte de tension : porte, extinction et LED", s1},
+  {"S2", "alerte de lumière", s2},
+  {"S3", "temporisation pendant une alerte", s3},
+  {"S4", "obstacle pendant une alerte", s4},
+  {"S5", "alerte pendant les réglages", s5},
+  {"S6", "erreur d'horloge", s6},
+  {"S7", "sans code", s7},
+  {"S8", "alerte acquittée", s8},
+  {"S9", "appui sur écran éteint pendant une alerte", s9},
+  {"S10", "obstacle du soir, sans alerte", s10_sans_alerte},
+  {"S10", "obstacle du soir, alerte de tension", s10_avec_alerte},
+  {"S11", "alerte de lumière levée seule", s11},
+  {"S12", "aucun effacement", s12},
+  {"S13", "fin de temporisation", s13},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 
