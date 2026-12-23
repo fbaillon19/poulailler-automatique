@@ -23,19 +23,16 @@ touché ni au programme ni aux croquis d'essai.
 L'appareil est déposé, sur le banc, depuis le 2026-12-23. Tout ce qui demande de
 l'ouvrir se fait avant la repose.
 
-1. **Les pannes** — [brief 0005](briefs/0005-pannes-la-nuit.md) : Q9, Q10, Q11.
-2. **L'horloge** — Q4, en [brief 0006](briefs/0006-horloge.md), qui porte aussi les
-   essais au banc.
-3. **Au banc** — Q6, le cavalier du module moteur (Q16), la pile de l'horloge.
+1. **L'horloge et les essais au banc** — [brief 0006](briefs/0006-horloge.md) : Q4.
+   Il porte aussi les essais matériels du brief 0005, exécuté mais pas téléversé.
+2. **Au banc** — Q6, le cavalier du module moteur (Q16), la pile de l'horloge.
+3. **Avant de rattacher la corde** — les deux délais maximaux à 6 s.
 4. **Après la repose** — observer la porte ouverte en fin de journée (Q16).
 
 ## Questions ouvertes
 
-Q1, Q2 et Q3 sont closes par le brief 0001 —
-[retour](../retours/0001-retour-securite-porte.md) —, et Q13 par le brief 0002 —
-[retour](../retours/0002-retour-acquittement-fins-de-course.md) —, Q12 et Q15 par
-le brief 0004 — [retour](../retours/0004-retour-ecran-alerte.md). Q10 et Q11 ont été
-reproduites dans le simulateur ; Q4 vient d'une lecture du code.
+Closes : Q1 à Q3 par le brief 0001, Q13 par le 0002, Q14 par le 0003, Q12 et Q15 par
+le 0004, Q9 à Q11 par le 0005. Les retours sont dans `retours/`.
 
 | Question | Qui la tranche |
 |---|---|
@@ -44,10 +41,8 @@ reproduites dans le simulateur ; Q4 vient d'une lecture du code.
 | **Q6** — Quelle alimentation est vraiment montée ? Fusible de 1 A dans [components_list](../docs/components_list.md), de 2 A dans [wiring_guide](../docs/wiring_guide.md). Le module d'horloge est en 5 V dans ce guide, et semble relié au 3,3 V sur le schéma du [magasin](MAGASIN.md) | l'auteur, boîtier ouvert |
 | **Q7** — Faut-il décrire le montage réel ? [assembly_guide](../docs/assembly_guide.md) est générique ; les photos montrent un motoréducteur et un tambour en bois qui enroule une corde, dans le boîtier | l'auteur |
 | **Q8** — Pour qui la porte est faite, et pourquoi. Le reste de l'intention est confirmé | l'auteur |
-| **Q9** — Réécrire ou supprimer `test_complete`, écrit pour l'ancien bouton ([docs/testing](../docs/testing/README.md)) ? | l'auteur |
-| **Q10** — Que faire la nuit pendant une erreur ? Horloge ou fins de course en panne, tout est suspendu : une porte ouverte le reste, ce que l'[intention](INTENTION.md) refuse. Avec une horloge en panne, la lumière pourrait encore commander la fermeture. Le démarrage et l'acquittement sont tranchés ([journal](DECISIONS.md)), sauf une horloge encore figée : acquittée, elle peut faire suivre son heure à la porte jusqu'au retour de l'erreur | l'auteur |
-| **Q11** — Que faire si un obstacle empêche la fermeture à l'heure maximum ? Les nouveaux essais cessent avec cette minute ; si le capteur de lumière est éclairé ou en alerte, la porte reste entrouverte jusqu'au matin | l'auteur |
 | **Q16** — La porte ouverte redescend de quelques centimètres sous son poids, et libère la fin de course haute (observé par l'auteur, le 2026-12-23). Dans le simulateur, le programme s'en accommode : il se souvient que la porte est ouverte. Mais si elle descendait jusqu'en bas en journée, rien ne le signalerait. S'arrête-t-elle toujours d'elle-même, même après plusieurs heures ? | l'auteur, qui a la porte sous les yeux |
+| **Q17** — Une fin de course basse muette, porte fermée : toute la nuit, la porte remonte et redescend toutes les 10 min, puisque rien ne dit qu'elle est fermée. Faut-il limiter le nombre d'essais ? | l'auteur, si le cas se présente |
 
 ## Idées d'évolution
 

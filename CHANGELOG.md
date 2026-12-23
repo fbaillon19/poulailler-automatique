@@ -12,16 +12,24 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
 Le programme se présente toujours comme la version 1.4.0.
 
 ### 🔧 Modifié
+- **La nuit** : une porte ouverte se ferme 10 min après son dernier mouvement, obstacle compris, jusqu'à l'heure d'ouverture (23 décembre)
+- **Horloge en panne ou absente** : la lumière seule ferme encore la porte (23 décembre)
 - **Démarrage la nuit, ou avec une horloge qui a perdu l'heure** : la porte se ferme et le reste (23 décembre)
 - **Appui de 1,5 s** : sans effet tant qu'une erreur ou une alerte est affichée ; acquitter n'ouvre donc plus les réglages (23 décembre)
 - **Écran pendant une alerte** : son nom sur la première ligne, l'état de la porte sur la seconde ; il s'éteint après 30 s (23 décembre)
 - **Alertes** : elles ne suspendent plus l'automatique ; avec une alerte de lumière, la porte se ferme à l'heure maximum (23 décembre)
+
+### 🗑️ Supprimé
+- **`test_complete`**, croquis d'essai écrit pour l'ancien bouton (23 décembre)
 
 ### 🔧 Construction
 - **Avertissements du compilateur** : corrigés, et désormais bloquants (23 décembre)
 - **PlatformIO** remplace l'IDE Arduino, qui reste utilisable ; bibliothèques et compilateur figés, programme inchangé (23 décembre)
 
 ### 🐛 Corrigé
+- **Porte crue fermée** quand la fin de course basse reste collée : c'est une erreur, qui s'efface seule si le contact se libère (23 décembre)
+- **Porte qui remonte** après un obstacle, la corde s'enroulant à l'envers : elle est reprise avant chaque nouvel essai (23 décembre)
+- **Ouverture bloquée** le matin : la porte se ferme quand même le soir (23 décembre)
 - **Obstacle caché le soir** par `Ferme dans … mn` (23 décembre)
 - **Nombre énorme affiché** à la fin de la temporisation (23 décembre)
 - **Porte crue fermée après l'acquittement d'une erreur** : les fins de course sont relues, et la vérification du démarrage relancée au besoin (23 décembre)

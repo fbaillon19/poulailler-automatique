@@ -16,6 +16,7 @@ pas été essayé.
 
 ## Périmètre
 
+0. **Un reste du brief 0005** — un commit.
 1. **L'heure d'été** — un commit.
 2. **Les réglages de date et d'heure** — un commit.
 3. **La version 1.5.0** — un commit : écran de démarrage, message série, en-têtes.
@@ -32,6 +33,14 @@ Fichiers : `code/poulailler_automatique/`, `code/essais/`.
   change.
 
 ## Spécification
+
+### Partie 0 — Une erreur acquittée trop tôt
+
+Fin de course collée par le gel, erreur acquittée : la vérification échoue et relève
+l'erreur, qui ne s'efface plus seule au dégel. La porte reste ouverte la nuit. Les
+erreurs que lèvent `redescendreEtSignaler()` et le début de
+`calibrerPorteDemarrage()`, les deux fins de course actives, doivent aussi se lever
+seules (`erreurSeLeveSeule`). Celles d'un délai dépassé pendant la calibration, non.
 
 ### Partie 1 — L'heure d'été
 
@@ -116,6 +125,7 @@ module ; « heure locale », ce que montre l'écran.
 
 | # | Critère | Avant |
 |---|---|---|
+| H0 | Porte ouverte, basse collée à 18 h, erreur ; acquitter : l'erreur revient. Basse libérée à 20 h : aucun code 35 s après, et porte fermée à 23 h 15 | échoue |
 | H1 | De 2025 à 2099, la bascule est juste : dernier dimanche de mars et d'octobre, 1 h 59 et 2 h en heure d'hiver, comparés à une table calculée hors du programme, versionnée avec les essais | — |
 | H2 | Le 1er juillet, horloge à 6 h 41 : porte fermée ; à 6 h 42, avec une ouverture à 7 h 42, elle s'ouvre. Le 1er décembre, elle s'ouvre à 7 h 42 à l'horloge | échoue en juillet |
 | H3 | Nuit du 28 mars 2027 : l'écran passe de 01:59 à 03:00. Nuit du 31 octobre 2027 : de 02:59 à 02:00. La porte, fermée, ne bouge pas, et s'ouvre une seule fois le matin | échoue |
@@ -178,7 +188,7 @@ téléverser le programme `e86b3dd`, celui d'avant ces deux briefs.
 
 ## Point d'arrêt
 
-Après H1 à H20, rendre le retour, avec B et R en attente.
+Après H0 à H20, rendre le retour, avec B et R en attente.
 
 ## Relecture contradictoire
 

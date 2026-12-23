@@ -25,14 +25,11 @@ test_codes/
 ├── test_lcd/test_lcd.ino               - LCD I2C display
 ├── test_sensors/test_sensors.ino       - Light sensor + limit switches
 ├── test_led/test_led.ino               - Status LED blinking
-├── test_motor/test_motor.ino           - L298N motor control
-└── test_complete/test_complete.ino     - Full system integration (outdated, see below)
+└── test_motor/test_motor.ino           - L298N motor control
 ```
 
-> ⚠️ `test_complete` was written for the former push button: its interface part
-> does not match the KY-040 encoder. It also stores its light threshold at the
-> EEPROM address where the main program keeps the opening hour: check all the
-> settings after running it. There is no sketch for the encoder alone.
+> There is no sketch for the encoder alone, nor for the whole system: use the main
+> program, with the [software tests](software_tests.md).
 
 ### **How to run a sketch**
 

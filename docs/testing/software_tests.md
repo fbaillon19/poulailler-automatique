@@ -27,7 +27,7 @@ STEPS:
 3. Observe LCD display
 
 EXPECTED RESULTS:
-- The door first closes, then opens (startup calibration); it stays closed between the maximum closing time and the opening time, or if the clock has lost its time
+- The door first closes, then opens (startup calibration); if it is already down, it first lifts a little to check the bottom switch; it stays closed between the maximum closing time and the opening time, or if the clock has lost its time
 - Line 1: time (HH:MM) alternating with light ("Lum:") every 3 seconds
 - Line 2: door state ("Porte ouverte" or "Porte fermee")
 

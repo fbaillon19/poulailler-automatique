@@ -18,7 +18,6 @@ This directory contains individual test codes for each component of the automati
 | **Sensors** | `test_sensors/test_sensors.ino` | 10 min | Light sensor + limit switches |
 | **Status LED** | `test_led/test_led.ino` | 3 min | LED control & blinking |
 | **Motor Control** | `test_motor/test_motor.ino` | 10 min | L298N motor driver |
-| **Complete System** | `test_complete/test_complete.ino` | 15 min | Full integration test — outdated, see the [Testing Guide](../README.md) |
 
 ## 🚀 How to Use
 
@@ -52,7 +51,6 @@ This directory contains individual test codes for each component of the automati
 4. test_sensors    → Test all input sensors
 5. test_led        → Check status indicators
 6. test_motor      → Validate motor control (careful!)
-7. test_complete   → Full system integration
 ```
 
 ## ⚠️ Safety Notes
@@ -121,7 +119,6 @@ Tester: ___________
 [ ] test_sensors    - Result: _______ Notes: _______
 [ ] test_led        - Result: _______ Notes: _______
 [ ] test_motor      - Result: _______ Notes: _______
-[ ] test_complete   - Result: _______ Notes: _______
 
 Overall System Status: _______
 Ready for Installation: Yes / No

@@ -253,12 +253,22 @@ reproduits par Cowork, puis corrigés.
 
 ## Clôture
 
-- [ ] Retour commité, intégration continue vérifiée
-- [ ] Documentation à jour (Cowork) : utilisation, essais, dépannage, renvois à
+- [x] Retour commité, intégration continue vérifiée
+- [x] Documentation à jour (Cowork) : utilisation, essais, dépannage, renvois à
   `test_complete`, journal des versions
-- [ ] Point de reprise mis à jour
-- [ ] Barrière muette sur le dernier commit
+- [x] Point de reprise mis à jour
+- [x] Barrière muette sur le dernier commit
 
 ## Bilan
 
-*À écrire par Cowork.*
+Terminé le 2026-12-23, au vu du
+[retour](../../retours/0005-retour-pannes-la-nuit.md) : P1 à P30 satisfaits dans le
+simulateur. Rien n'est téléversé ; les essais au banc restent au brief 0006.
+
+Contrôle de Cowork sur `984e76d` : ses 34 cas passent, aux mesures de la porte. Puis
+environ 640 séries de trois jours, pannes et appuis tirés au hasard : aucune nuit
+porte ouverte sans signe, aucun moteur emballé, aucune porte crue fermée à tort. Reste
+trouvé : acquittée pendant que la basse est encore collée, l'erreur ne se lève plus
+seule. Corrigé au brief 0006, partie 0.
+
+Les deux choix d'implémentation signalés par l'exécutant sont acceptés.

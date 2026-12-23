@@ -37,6 +37,9 @@ du programme a des identifiants français ; ils sont donnés quand ils diffèren
 | **la butée** | la fin de course atteinte alors que le moteur tourne encore | — |
 | **collée**, **muette** | se dit d'une fin de course qui reste active sans la porte, ou qui ne s'active jamais | « en panne » seul, qui ne dit pas laquelle des deux |
 | **la corde à reprendre** | la corde déroulée en trop par une fermeture bloquée | — |
+| **la corde à l'envers** | la corde toute déroulée, que le tambour enroule dans l'autre sens : la porte remonte | — |
+| **une remontée** | la montée qui reprend la corde avant une fermeture — `REMONTEE` | « une ouverture », qui laisse la porte en haut |
+| **une ouverture due** | l'ouverture du matin, tant qu'elle n'a pas été tentée, une heure au plus | — |
 | **une heure fiable** | une heure que l'horloge n'a pas perdue, et dont le programme accepte l'année — `lostPower()`, `anneeRTCValide()` | — |
 | **le simulateur** | le programme réel, exécuté sur un ordinateur avec un Arduino et une porte simulés | « le banc », qui est du matériel |
 | **acquitter** | effacer une erreur ou une alerte, par l'appui de 5 s | « réinitialiser » |

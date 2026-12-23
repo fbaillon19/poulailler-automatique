@@ -11,15 +11,23 @@
 - **Fermeture à la nuit** : quand la lumière reste sous le seuil pendant toute
   la temporisation, et jamais avant l'heure minimum de fermeture. Si la lumière
   revient, la temporisation est annulée.
-- **Fermeture de secours** à l'heure maximum, quelle que soit la lumière.
-- **Obstacle** : si la fin de course n'est pas atteinte dans le délai réglé, le
-  moteur s'arrête et l'écran affiche `ERR OBSTACLE`.
+- **La nuit**, dès l'heure maximum et jusqu'à l'ouverture du matin : une porte
+  ouverte se ferme quelle que soit la lumière, 10 min après son dernier mouvement.
+  Une porte ouverte à la main la nuit se referme donc seule.
+- **Obstacle** : si la fin de course n'est pas atteinte dans le délai réglé, le moteur
+  s'arrête et l'écran affiche `ERR OBSTACLE`. À la nuit, la porte réessaie de se
+  fermer toutes les 10 min environ. Elle **remonte d'abord**, pour reprendre la corde
+  déroulée en trop.
+- **Une fin de course qui contredit la position** pendant 30 s, collée par le froid par
+  exemple, lève une erreur. Si c'était une poule posée dessus, l'erreur s'efface
+  seule 30 s après son départ.
 
 ## Au démarrage
 
 ⚠️ À chaque mise sous tension, la porte bouge : elle se ferme complètement, puis
-s'ouvre complètement, pour vérifier les deux fins de course. Elle **reste
-fermée** dans deux cas :
+s'ouvre complètement, pour vérifier les deux fins de course. Si elle est en bas, elle
+se soulève d'abord un peu, pour vérifier que la fin de course basse n'est pas collée.
+Elle **reste fermée** dans deux cas :
 
 - entre l'heure maximum de fermeture et l'heure d'ouverture ; elle s'ouvre alors
   à l'heure d'ouverture ;
@@ -31,7 +39,7 @@ fermée** dans deux cas :
 
 | Geste | Écran allumé | Écran éteint |
 |---|---|---|
-| Appui bref | ouvre ou ferme la porte ; après un obstacle, réessaie | rallume l'écran |
+| Appui bref | ouvre ou ferme la porte ; après un obstacle, réessaie dans le même sens ; pendant une erreur de fin de course, porte en bas, l'ouvre | rallume l'écran |
 | Appui de 1,5 s | entre dans les réglages ; après un obstacle, efface l'erreur | rallume l'écran |
 | Appui de 5 s | acquitte l'erreur ou l'alerte, et relance le mode automatique | de même |
 | Rotation | change la valeur, dans un réglage seulement | — |
@@ -89,36 +97,30 @@ nom de l'alerte prend la première ligne.
 | Message | Sens | Que faire |
 |---|---|---|
 | `ERR: CAPTEURS` / `2 actifs! 5s=OK` | les deux fins de course sont actives en même temps | vérifier les fins de course |
-| `ERR: CAPTEUR` / `Fin course HS` | une fin de course n'a pas répondu au démarrage | vérifier la fin de course et la course de la porte |
-| `ERR: HORLOGE` / `Heure aberrante` | l'année lue est hors de 2025-2030 | régler l'horloge, changer sa pile |
+| `ERR: CAPTEUR` / `Fin course HS` | une fin de course ne répond pas, ou reste active sans la porte | vérifier la fin de course et la course de la porte |
+| `ERR: HORLOGE` / `Heure aberrante` | l'année lue est hors de 2025-2030, ou le module ne répond pas | régler l'horloge, changer sa pile |
 | `ERR: HORLOGE` / `RTC fige` | l'horloge n'avance plus | vérifier le module d'horloge |
 | `ALERTE LUMIERE` | lumière nulle à 13 h, confirmée une minute après | vérifier le capteur ; l'alerte s'efface à 13 h le lendemain s'il répond |
 | `ALERTE TENSION` | moins de 4,5 V sur l'Arduino | vérifier l'alimentation |
 | `ERR OBSTACLE` | délai dépassé pendant un mouvement | dégager la porte, puis appui bref |
 
-⚠️ **Une erreur (`ERR:`) suspend l'ouverture et la fermeture automatiques**,
-jusqu'à l'appui de 5 s. Une porte ouverte le reste, même la nuit.
+⚠️ **Une erreur (`ERR:`) suspend l'ouverture et la fermeture automatiques**, jusqu'à
+l'appui de 5 s.
 
-⚠️ **Après l'appui de 5 s sur une erreur, la porte peut bouger.** Le programme
-relit les fins de course :
+- **Fin de course** : la porte ne bouge plus seule, même la nuit, car le programme ne
+  sait plus où elle est. **LED rapide le soir : aller fermer la porte.**
+- **Horloge** : la porte se ferme encore quand la nuit tombe, d'après la lumière
+  seule, mais ne se rouvre pas : l'ouvrir par un appui bref.
 
-- la porte est en haut ou en bas : elle ne bouge pas ; mais en haut, entre l'heure
-  maximum de fermeture et l'heure d'ouverture, elle se ferme ;
-- aucune fin de course n'est active : la porte refait la vérification du
-  démarrage. C'est le cas courant porte ouverte sur l'installation de l'auteur, où
-  la porte redescend de quelques centimètres une fois en haut : en journée, elle se
-  ferme donc, puis se rouvre ;
-- la panne est toujours là : l'erreur revient.
-
-Une porte en bas en pleine journée attend un appui bref, ou l'ouverture du
-lendemain. Si l'horloge est toujours en panne, ne pas compter sur la porte :
-l'erreur revient et suspend tout.
+⚠️ **Après l'appui de 5 s sur une erreur, la porte bouge**, sauf si la fin de course
+haute est active en journée : elle refait la vérification du démarrage. Porte ouverte,
+sur l'installation de l'auteur, c'est le cas courant, car elle redescend de quelques
+centimètres une fois en haut. Si la panne est toujours là, l'erreur revient.
 
 Une alerte ne suspend rien :
 
 - **tension** : la porte fonctionne comme d'habitude ;
-- **lumière** : la fermeture à la nuit est remplacée par la fermeture de secours,
-  à l'heure maximum. Réparer le capteur avant d'acquitter : l'acquittement rend la
+- **lumière** : la porte se ferme à l'heure maximum, et non plus à la tombée du jour. Réparer le capteur avant d'acquitter : l'acquittement rend la
   main à la lumière.
 
 L'écran montre à la fois l'alerte, en haut, et ce que fait la porte, en bas.
