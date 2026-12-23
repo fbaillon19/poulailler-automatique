@@ -220,3 +220,54 @@ débranché.
   attendu sans alimentation du moteur. Aucun message d'horloge sans
   alimentation. Réglages conservés (ouverture 7 h 42, seuil 20).
 - M1 à M3 restent en attente de l'auteur.
+
+### 2026-12-23, troisième passe — critères M, et un bug sur les deux fins de course
+
+#### Critères M
+
+| # | Résultat | Commande | Instrument | Sortie |
+|---|---|---|---|---|
+| M1 | satisfait | — | matériel, constaté par l'auteur | « La fin de course basse arrête bien le moteur, M1 est bon » |
+| M2 | satisfait | — | matériel, constaté par l'auteur | « M2 est bon » |
+| M3 | satisfait | — | matériel, constaté par l'auteur | « ainsi que M3 » |
+
+#### Bug : « deux capteurs actifs » ne se solde pas au bouton
+
+Signalé par l'auteur le même jour. **Non corrigé.** Le comportement est le même
+avec le programme d'avant le brief (`75d9528`) : le brief ne l'a pas introduit.
+
+**Ce que le contrôle cherche à éviter.** La porte ne peut pas être en haut et en
+bas à la fois : deux contacts actifs disent un défaut (câblage à la masse,
+contact collé, languette accrochée). Le programme ne connaît alors pas la
+position, et un mouvement serait cru terminé dès son départ, la fin de course
+visée étant déjà active. Un seul contact collé n'est pas détecté (lu dans le
+code).
+
+**D'où il vient.** Contrôle présent dès la version 1.4.0, d'abord permanent ;
+`aa0a159` (9 février 2026, retour du terrain) l'a limité à l'instant précédant
+un mouvement, avec une seconde lecture 3 s après.
+
+**Reproduit** dans le simulateur, porte en haut et deux contacts actifs au
+démarrage (programme d'essai jetable, non versionné ; sorties identiques avant
+et après le brief) :
+
+| Geste | Constaté |
+|---|---|
+| Appui de 5,5 s, contacts toujours actifs | l'erreur s'efface, mais le programme est entré dans les réglages au passage des 1,5 s |
+| Appui bref ensuite | passe au réglage suivant, la porte ne réagit pas |
+| Sortie des réglages, puis appui bref pour bouger la porte | l'erreur revient |
+| Contacts réparés, sans rien faire | l'erreur reste |
+| Contacts réparés, appui de 5,5 s, puis nuit et heure maximum | **la porte reste ouverte** : `porteOuverte` vaut toujours `false` |
+| Appui de 3 s pendant l'erreur | réglages ouverts, cachés par le message d'erreur |
+
+**Causes, lues dans le code.**
+
+1. `processButton` déclenche l'appui long à 1,5 s avant l'appui très long à 5 s :
+   acquitter ouvre les réglages. Vaut pour toute erreur ou alerte.
+2. L'acquittement efface le code sans relire les fins de course ni recalculer
+   `porteOuverte`. Après un échec au démarrage, `porteOuverte` vaut `false` même
+   porte ouverte, et la fermeture n'est pas tentée. Vaut aussi, à la lecture,
+   après `ERREUR_CAPTEUR_FIN_COURSE_HS`.
+
+Couper et remettre le courant, contacts réparés, relance la calibration (lu dans
+le code).
