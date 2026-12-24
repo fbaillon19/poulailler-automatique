@@ -8,13 +8,15 @@
 | **RTC DS3231 Module** | I2C, CR2032 battery included | 1 | $3-5 | "DS3231 RTC module" |
 | **16x2 LCD I2C Display** | HD44780 + PCF8574, backlight | 1 | $4-6 | "LCD 1602 I2C module" |
 | **L298N Module** | Dual H-Bridge, 2A per channel | 1 | $4-6 | "L298N motor driver" |
+| **INA226 Module** | I2C current and voltage sensor, 0.1Ω (`R100`) shunt | 1 | - | "CJMCU-226" |
 
 ## ⚡ **Power Supply**
 
 | Component | Specifications | Quantity | Price | Provided Link |
 |-----------|----------------|----------|-------|---------------|
-| **AC-DC Jolooyo Module** | 220V → 12V/1A + 5V/1A isolated | 1 | ~$15 | [Amazon Jolooyo](https://www.amazon.fr/gp/product/B07Z8M3SQJ/) |
-| **Fuse** | 1A, fast type | 2 | $1 | Electronics store |
+| **12V Power Adapter** | 12V DC, 3A, waterproof, outside the enclosure | 1 | - | - |
+| **Step-down Converter** | MP1584 module, adjustable, set to 5.0V | 1 | - | - |
+| **Fuse** | 2A, slow-blow type | 2 | $1 | Electronics store |
 | **Fuse Holder** | Chassis mount, secure | 1 | $2 | With fuses |
 
 ## 📡 **Sensors**
@@ -77,7 +79,7 @@
 ### **Electronics (mandatory)**
 ```
 Microcontroller + modules : $20-30
-Jolooyo Power Supply      : $15
+12V Adapter + Converter    : $15
 Sensors                   : $5
 Passive components        : $8
 Connectors + wiring       : $15
@@ -105,7 +107,7 @@ Solder + flux + misc      : $10
 ## 🛒 **Where to Buy**
 
 ### **Electronics**:
-- **Amazon**: Arduino modules, Jolooyo power supply
+- **Amazon**: Arduino modules, 12V power adapter
 - **AliExpress**: Components in bulk (more economical, longer delivery)
 - **Digi-Key/Mouser**: Quality distributors (fast, technical support)
 
