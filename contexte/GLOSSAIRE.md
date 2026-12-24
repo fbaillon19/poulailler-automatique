@@ -8,7 +8,7 @@
 > Tenu par Cowork, mis à jour dans le commit qui introduit ou précise un terme —
 > [METHODE.md](METHODE.md) §8.
 >
-> **Mis à jour le : 2026-12-23** (brief 0005)
+> **Mis à jour le : 2026-12-24** (brief 0007)
 
 ---
 
@@ -31,9 +31,12 @@ du programme a des identifiants français ; ils sont donnés quand ils diffèren
 | **la temporisation** | l'attente entre la nuit détectée et la fermeture — `tempoFermetureMinutes` | « le délai », qui est celui du moteur |
 | **le délai maximal** | la durée au-delà de laquelle un mouvement est arrêté — `timeoutOuverture`, `timeoutFermeture` | « la temporisation » |
 | **les heures de nuit** | de l'heure maximum de fermeture à l'heure d'ouverture, d'après l'horloge seule | « la nuit » seule, que le programme déduit de la lumière |
-| **un obstacle** | un délai maximal dépassé, quelle qu'en soit la cause — `ERREUR_OBSTACLE` | — |
+| **un obstacle** | un mouvement arrêté avant sa fin de course, par le délai maximal ou parce que le moteur force — `ERREUR_OBSTACLE` | — |
+| **le moteur force** | son courant reste trop fort : quelque chose le retient | « le moteur bloque », qui peut se dire de la porte |
+| **le capteur de courant** | l'INA226, qui mesure ce que prend le moteur | « le capteur » seul |
+| **le relevé** | le courant et la tension du moteur pendant sa dernière marche, à l'écran sous `Mot:` | « la mesure », qui est une lecture parmi d'autres |
 | **une erreur** | une panne des fins de course ou de l'horloge — `ERREUR_…` | « une alerte » |
-| **une alerte** | un défaut de lumière ou de tension — `ALERTE_…` | « une erreur » |
+| **une alerte** | un défaut de lumière, de tension ou du capteur de courant — `ALERTE_…` | « une erreur » |
 | **la butée** | la fin de course atteinte alors que le moteur tourne encore | — |
 | **collée**, **muette** | se dit d'une fin de course qui reste active sans la porte, ou qui ne s'active jamais | « en panne » seul, qui ne dit pas laquelle des deux |
 | **la corde à reprendre** | la corde déroulée en trop par une fermeture bloquée | — |

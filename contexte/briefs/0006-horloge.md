@@ -218,4 +218,9 @@ n'ont pas été exécutés par Cowork.
 
 ## Bilan
 
-*À écrire par Cowork.*
+Provisoire, au 2026-12-24. Programme téléversé le 2026-12-23. Au banc, d'après
+l'auteur : B1, B2, B4, B5 et B7 réussis ; B3 conforme, mais l'écran affiche
+`Fermeture...` dans les deux sens, ce qui a rendu la consigne confuse ; B6 observé en
+partie, pour la même raison ; B8 non rapporté. Les essais ont révélé la panne du
+moteur : ce qui reste, B6 et R1 à R3, passe au
+[brief 0007](0007-moteur-qui-force.md).

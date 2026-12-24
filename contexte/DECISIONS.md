@@ -25,6 +25,43 @@
 
 ---
 
+## 2026-12-24 — Un capteur de courant arrête le moteur qui force
+
+**Contexte** — Le moteur a grillé sans prévenir, sans doute après être resté bloqué
+sous tension. Rien ne le mesurait.
+
+**Choix** — Un INA226 mesure le courant et la tension du moteur, qui s'arrête dès qu'il
+force. Si le capteur tombe en panne, une alerte se montre et la porte continue.
+
+**Raison** — Une panne se voit ; et un capteur de plus ne doit pas pouvoir laisser les
+poules dehors. L'auteur l'avait en stock. Le voltmètre-ampèremètre à afficheur, aussi
+en stock, est écarté : il n'envoie rien à l'Arduino.
+
+**Détail** — brief 0007.
+
+**Statut** — Actif.
+
+---
+
+## 2026-12-24 — Nouveau moteur, et le 220 V sort du boîtier
+
+**Contexte** — Sur le banc, le moteur en court-circuit faisait tomber le 12 V à 7,57 V
+et le 5 V à 4,42 V.
+
+**Choix** — Un motoréducteur Greartisan 12 V, 100 tr/min, à arbre centré ; un bloc
+étanche 12 V 3 A hors du boîtier ; un convertisseur MP1584 pour le 5 V. Le câblage est
+dans [wiring_guide](../docs/wiring_guide.md).
+
+**Raison** — Un couple annoncé d'environ quatre fois le besoin, pour une porte d'un
+kilogramme et un tambour de 18 mm. Le MP1584 plutôt que le LM2596, aussi en stock, dont
+une pastille semble abîmée. La porte ira environ deux fois moins vite.
+
+**Détail** — —
+
+**Statut** — Actif.
+
+---
+
 ## 2026-12-23 — L'heure d'été est automatique, et l'horloge se règle au bouton
 
 **Contexte** — Remettre l'horloge à l'heure demandait de déposer l'appareil et de
