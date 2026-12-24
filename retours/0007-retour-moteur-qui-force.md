@@ -165,3 +165,10 @@ Aucun de ces points n'a été corrigé.
 
 L'intégration continue reste à faire tourner, après l'envoi de la branche. D1 à
 D8 et R1 à R3 restent à faire.
+
+### 2026-12-24 — intégration continue
+
+Branche poussée par l'auteur, à `bb7e2e9`.
+[Exécution 51639814625](https://github.com/fbaillon19/poulailler-automatique/actions/runs/51639814625),
+lue par `gh run view --log` : réussie ; programme 26 496 octets, `test_rtc`
+11 876, `191 cas, 0 échec(s)`, `0 signalement(s)`. D et R restent en attente.
