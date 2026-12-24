@@ -78,6 +78,20 @@ const int LED_COUPURE = 3;
 const uint8_t ADRESSE_HORLOGE = 0x68;
 const uint32_t DELAI_BUS_US = 3000;    // au-delà, un échange est abandonné
 
+// Capteur de courant INA226, dans le 12 V du module moteur, mesuré sur 0,1 ohm
+const uint8_t ADRESSE_INA = 0x40;
+const uint8_t INA_CONFIGURATION = 0x00;
+const uint8_t INA_COURANT = 0x01;
+const uint8_t INA_TENSION = 0x02;
+const uint16_t INA_REGLAGE = 0x4527;   // moyenne de 16 mesures
+const unsigned long DELAI_DEMARRAGE_MOTEUR = 500;  // courant de démarrage
+const unsigned long PERIODE_MESURE = 40;
+const int COURANT_FORCE_MA = 800;      // juste sous la saturation du capteur
+const unsigned long DUREE_FORCE = 300;
+const int COURANT_MAX_MA = 819;        // saturation
+const long TENSION_MIN_MV = 10500;
+const uint8_t ARRETS_FORCE_MAX = 2;    // ensuite, le courant est ignoré
+
 // ============================================================================
 // CONSTANTES / CONSTANTS
 // ============================================================================
@@ -129,7 +143,8 @@ enum TypeErreur : uint8_t {
   
   // ALERTES (fonctionnement dégradé)
   ALERTE_CAPTEUR_LUMIERE = 10,
-  ALERTE_TENSION_FAIBLE = 11
+  ALERTE_TENSION_FAIBLE = 11,
+  ALERTE_CAPTEUR_COURANT = 12
 };
 
 // ============================================================================
@@ -194,6 +209,24 @@ unsigned long instantHautLibere = 0;
 bool ouvertureDue = false;
 bool heureOuvertureVue = false;
 unsigned long debutOuvertureDue = 0;
+
+// Capteur de courant : la marche en cours, puis le relevé de la dernière
+bool capteurPresent = false;
+unsigned long debutMarche = 0;
+unsigned long derniereMesure = 0;
+bool marcheMesuree = false;
+int courantMarche = 0;                 // le plus fort, mA
+long tensionMarche = 0;                // la plus basse, mV
+bool releveValide = false;
+int releveCourant = 0;
+long releveTension = 0;
+
+// Le moteur qui force
+bool courantFort = false;              // à COURANT_FORCE_MA ou plus
+unsigned long debutCourantFort = 0;
+bool calibrationEnCours = false;
+uint8_t arretsForce = 0;               // ouvertures et fermetures de suite
+bool arretParForce = false;            // cause du dernier obstacle
 
 // Gestion erreurs
 TypeErreur erreurActuelle = AUCUNE_ERREUR;
@@ -306,6 +339,119 @@ bool heuresDeNuit(int heure, int minute) {
 bool heureFiable(DateTime maintenant, bool horlogeFigee) {
   return !horlogeAbsente && !horlogeFigee && !rtc.lostPower() &&
          anneeRTCValide(maintenant.year());
+}
+
+// ============================================================================
+// CAPTEUR DE COURANT / CURRENT SENSOR
+// ============================================================================
+// Octet de poids fort en premier
+bool lireCapteur(uint8_t registre, uint16_t &valeur) {
+  Wire.clearWireTimeoutFlag();
+  Wire.beginTransmission(ADRESSE_INA);
+  Wire.write(registre);
+  bool lu = Wire.endTransmission() == 0 &&
+            Wire.requestFrom(ADRESSE_INA, (uint8_t)2) == 2;
+  if (lu) {
+    uint8_t fort = Wire.read();
+    uint8_t faible = Wire.read();
+    valeur = (uint16_t)((uint16_t)fort << 8) | faible;
+  }
+  dernierEchangeDepasse = Wire.getWireTimeoutFlag();
+  return lu && !dernierEchangeDepasse;
+}
+
+// Configure le capteur et relit : faux s'il ne répond pas comme attendu
+bool configurerCapteur() {
+  Wire.clearWireTimeoutFlag();
+  Wire.beginTransmission(ADRESSE_INA);
+  Wire.write(INA_CONFIGURATION);
+  Wire.write((uint8_t)(INA_REGLAGE >> 8));
+  Wire.write((uint8_t)(INA_REGLAGE & 0xFF));
+  bool ecrit = Wire.endTransmission() == 0;
+  dernierEchangeDepasse = Wire.getWireTimeoutFlag();
+  uint16_t relu = 0;
+  return ecrit && lireCapteur(INA_CONFIGURATION, relu) && relu == INA_REGLAGE;
+}
+
+// À chaque mise en marche. Sans capteur, le mouvement se fait quand même, sous
+// la garde des fins de course et du délai maximal.
+void preparerMesure() {
+  capteurPresent = configurerCapteur();
+  if (!capteurPresent) {
+    if (erreurActuelle == AUCUNE_ERREUR) {
+      Serial.println(F("ALERTE: capteur de courant absent"));
+      erreurActuelle = ALERTE_CAPTEUR_COURANT;
+    }
+  } else if (erreurActuelle == ALERTE_CAPTEUR_COURANT) {
+    erreurActuelle = AUCUNE_ERREUR;
+  }
+  debutMarche = millis();
+  derniereMesure = debutMarche;
+  marcheMesuree = false;
+  courantFort = false;
+}
+
+// Une mesure, toutes les 40 ms au plus, moteur en marche
+void mesurerMoteur() {
+  if (!capteurPresent || millis() - debutMarche < DELAI_DEMARRAGE_MOTEUR ||
+      millis() - derniereMesure < PERIODE_MESURE) {
+    return;
+  }
+  derniereMesure = millis();
+  uint16_t brutCourant = 0;
+  uint16_t brutTension = 0;
+  if (!lireCapteur(INA_COURANT, brutCourant) ||
+      !lireCapteur(INA_TENSION, brutTension)) {
+    courantFort = false;
+    return;
+  }
+  
+  // Un int n'a que 16 bits : calculer sur 32
+  int32_t courant = (int16_t)brutCourant;
+  if (courant < 0) courant = -courant;
+  courant /= 40;
+  if (courant > COURANT_MAX_MA) courant = COURANT_MAX_MA;
+  int32_t tension = (int32_t)brutTension * 5 / 4;
+  
+  if (!marcheMesuree || courant > courantMarche) courantMarche = courant;
+  if (!marcheMesuree || tension < tensionMarche) tensionMarche = tension;
+  marcheMesuree = true;
+  
+  if (courant < COURANT_FORCE_MA) {
+    courantFort = false;
+  } else if (!courantFort) {
+    courantFort = true;
+    debutCourantFort = millis();
+  }
+}
+
+// Vrai si le courant doit arrêter le moteur. Il est ignoré pendant la
+// calibration et après deux arrêts de suite : un capteur qui ment ne doit pas
+// laisser les poules dehors.
+bool moteurForce() {
+  return courantFort && millis() - debutCourantFort >= DUREE_FORCE &&
+         !calibrationEnCours && arretsForce < ARRETS_FORCE_MAX;
+}
+
+// À l'arrêt : le relevé de la marche, une seule fois. Une marche sans mesure
+// garde le précédent.
+void publierReleve() {
+  courantFort = false;
+  if (!marcheMesuree) {
+    return;
+  }
+  marcheMesuree = false;
+  releveValide = true;
+  releveCourant = courantMarche;
+  releveTension = tensionMarche;
+  if (releveTension < TENSION_MIN_MV &&
+      (erreurActuelle == AUCUNE_ERREUR ||
+       erreurActuelle == ALERTE_CAPTEUR_COURANT)) {
+    Serial.print(F("ALERTE: Tension du moteur faible ("));
+    Serial.print(releveTension);
+    Serial.println(F("mV)"));
+    erreurActuelle = ALERTE_TENSION_FAIBLE;
+  }
 }
 
 // ============================================================================
@@ -477,10 +623,12 @@ bool porteEnMouvement() {
 
 // Attend la fin du mouvement lancé, surveillé comme depuis loop().
 void attendreFinMouvement() {
+  calibrationEnCours = true;
   while (porteEnMouvement()) {
     gererMouvementPorte();
     delay(10);
   }
+  calibrationEnCours = false;
 }
 
 // La basse seule est active : dit-elle vrai ? Monter jusqu'à ce qu'elle se
@@ -825,7 +973,7 @@ void loop() {
 // FONCTIONS GESTION ERREURS / ERROR MANAGEMENT FUNCTIONS
 // ============================================================================
 // Un seul code est gardé, avec cette priorité : erreur, puis alerte de lumière,
-// puis alerte de tension. Un code n'en remplace jamais un plus prioritaire.
+// puis alerte de tension, puis alerte de courant. Un code n'en remplace jamais un plus prioritaire.
 bool erreurEnCours() {
   return erreurActuelle >= 1 && erreurActuelle <= 9;
 }
@@ -1093,7 +1241,8 @@ void verifierTension() {
   if (millis() - derniere_verification_tension > 60000) {
     long vcc = readVcc();
     if (vcc < 4500) {
-      if (erreurActuelle == AUCUNE_ERREUR) {
+      if (erreurActuelle == AUCUNE_ERREUR ||
+          erreurActuelle == ALERTE_CAPTEUR_COURANT) {
         Serial.print(F("ALERTE: Tension faible ("));
         Serial.print(vcc);
         Serial.println(F("mV)"));
@@ -1164,6 +1313,7 @@ void afficherMessageErreur() {
     case AUCUNE_ERREUR:
     case ALERTE_CAPTEUR_LUMIERE:
     case ALERTE_TENSION_FAIBLE:
+    case ALERTE_CAPTEUR_COURANT:
       break;
   }
 }
@@ -1446,6 +1596,7 @@ void chargerParametresEEPROM() {
 // FONCTIONS MOTEUR
 // ============================================================================
 void lancerMoteur(bool monter) {
+  preparerMesure();  // avant la mise en marche : un bus lent ne coûte rien
   digitalWrite(MOTEUR_PIN1, monter ? HIGH : LOW);
   digitalWrite(MOTEUR_PIN2, monter ? LOW : HIGH);
 }
@@ -1530,6 +1681,7 @@ void arreterMoteur() {
   digitalWrite(MOTEUR_PIN2, LOW);
   etatActuel = ARRET;
   finDernierMouvement = millis();
+  publierReleve();
 }
 
 // La basse s'est activée : le moteur est arrêté, et elle est relue plus tard.
@@ -1544,6 +1696,7 @@ void relireBas() {
     Serial.println(F("Porte fermée (capteur BAS)"));
     arreterMoteur();
     porteOuverte = false;
+    arretsForce = 0;
   } else {
     debutMouvementPorte += millis() - debutRelectureBas;
     lancerMoteur(false);
@@ -1551,18 +1704,22 @@ void relireBas() {
 }
 
 // Arrêt comme pour un obstacle
-void arreterSurObstacle() {
+void arreterSurObstacle(bool force) {
   arreterMoteur();
   etatActuel = ERREUR_OBSTACLE;
+  arretParForce = force;
+  if (force) {
+    arretsForce++;
+  }
   allumerLCD();
 }
 
 // Fermeture qui n'aboutit pas : toute sa durée est de la corde déroulée en trop
-void abandonnerFermeture() {
+void abandonnerFermeture(bool force) {
   unsigned long duree = millis() - debutMouvementPorte;
   unsigned long maximum = (unsigned long)timeoutFermeture * 1000;
   cordeARattraper = duree < maximum ? duree : maximum;
-  arreterSurObstacle();
+  arreterSurObstacle(force);
 }
 
 // Vrai si la haute s'active après s'être libérée plus d'une seconde : pendant une
@@ -1598,7 +1755,9 @@ void gererRemontee() {
       ? cordeARattraper + (unsigned long)timeoutOuverture * 1000
       : cordeARattraper * 3 / 2;
   
-  if (!((hautActif && hautCompte) || (basAuDepart && !basActif) || montee > limite)) {
+  // Le moteur qui force compte comme la limite de temps
+  if (!((hautActif && hautCompte) || (basAuDepart && !basActif) || montee > limite ||
+        moteurForce())) {
     return;
   }
   
@@ -1613,12 +1772,18 @@ void gererRemontee() {
 }
 
 void gererMouvementPorte() {
+  // Moteur en marche : pas pendant la relecture de la basse
+  if (porteEnMouvement() && !(etatActuel == FERMETURE && relectureBas)) {
+    mesurerMoteur();
+  }
+  
   switch (etatActuel) {
     case OUVERTURE:
       if (millis() - debutMouvementPorte >
           (unsigned long)timeoutOuverture * 1000 + cordeARattraper) {
         Serial.println(F("Timeout ouverture - Obstacle"));
-        arreterSurObstacle();
+        arretsForce = 0;
+        arreterSurObstacle(false);
       }
       else if (digitalRead(FIN_COURSE_HAUT) == LOW) {
         Serial.println(F("Porte ouverte (capteur HAUT)"));
@@ -1627,6 +1792,11 @@ void gererMouvementPorte() {
         if (!hautAuDepart) {
           cordeARattraper = 0;
         }
+        arretsForce = 0;
+      }
+      else if (moteurForce()) {
+        Serial.println(F("Le moteur force à l'ouverture - Arrêt"));
+        arreterSurObstacle(true);
       }
       break;
       
@@ -1636,17 +1806,23 @@ void gererMouvementPorte() {
       }
       else if (millis() - debutMouvementPorte > (unsigned long)timeoutFermeture * 1000) {
         Serial.println(F("Timeout fermeture - Obstacle"));
-        abandonnerFermeture();
+        arretsForce = 0;
+        abandonnerFermeture(false);
       }
       else if (porteRemonte()) {
         Serial.println(F("La porte remonte - Arrêt"));
-        abandonnerFermeture();
+        abandonnerFermeture(false);
       }
       else if (digitalRead(FIN_COURSE_BAS) == LOW) {
         digitalWrite(MOTEUR_PIN1, LOW);
         digitalWrite(MOTEUR_PIN2, LOW);
         relectureBas = true;
         debutRelectureBas = millis();
+        publierReleve();
+      }
+      else if (moteurForce()) {
+        Serial.println(F("Le moteur force à la fermeture - Arrêt"));
+        abandonnerFermeture(true);
       }
       break;
       

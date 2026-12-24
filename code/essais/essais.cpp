@@ -22,13 +22,15 @@ void loop();
 extern uint8_t erreurActuelle;
 DateTime heureLocale();
 extern bool horlogeAbsente;
+extern bool releveValide;
+extern int releveCourant;
 extern int regleJour, regleMois, regleAnnee, regleHeure, regleMinute;
 
 namespace {
 
 const uint8_t AUCUNE = 0, CAPTEURS_INCOHERENTS = 1, FIN_COURSE_HS = 2;
 const uint8_t RTC_ABERRANT = 3, RTC_FIGE = 4;
-const uint8_t ALERTE_LUMIERE = 10, ALERTE_TENSION = 11;
+const uint8_t ALERTE_LUMIERE = 10, ALERTE_TENSION = 11, ALERTE_COURANT = 12;
 const unsigned long TOLERANCE_BUTEE_MS = 100;
 
 std::string constats;  // ce qui a échoué dans le cas en cours
@@ -817,11 +819,13 @@ void s13() {
 
 const uint8_t BASSE = 5;  // lumière basse, sans lever l'alerte de 13 h
 
-void demarrerAuteur(int heure, int minute, double cm = 25, int delaiFermeture = 6) {
+int delaiAuteur = 6;  // les deux délais maximaux, s
+
+void demarrerAuteur(int heure, int minute, double cm = 25, int delaiFermeture = 0) {
   sim::porteAuteur = true;
   sim::placerPorte(cm);
-  EEPROM.write(9, 6);
-  EEPROM.write(10, delaiFermeture);
+  EEPROM.write(9, delaiAuteur);
+  EEPROM.write(10, delaiFermeture ? delaiFermeture : delaiAuteur);
   demarrer(heure, minute);
 }
 
@@ -1799,6 +1803,196 @@ void m9_longue() {
   verifie(erreurActuelle == RTC_FIGE, "ERREUR_RTC_FIGE");
 }
 
+// « Forcer » : 2 500 mA quand la porte est bloquée ou en haut.
+void demarrerForce(int heure, int minute, double cm = 25) {
+  sim::forceSiBloque = true;
+  demarrerAuteur(heure, minute, cm);
+}
+
+void ouvertureHauteMuette(int courant) {
+  sim::courantMa = courant;
+  demarrerForce(2, 0, 0);
+  sim::hautMuet = true;
+  allumerEcran();
+  appuiBref();
+  unsigned long arrivee = 0;
+  for (int i = 0; i < 1500 && sim::moteurEnMarche(); ++i) {
+    loop();
+    if (!arrivee && sim::hauteurCm() >= sim::HAUT_CM - 0.001) arrivee = millis();
+  }
+  verifie(arrivee && !sim::moteurEnMarche() && millis() - arrivee <= 1000,
+          "moteur arrêté au plus 1 s après l'arrivée en haut (vu " +
+              std::to_string(millis() - arrivee) + " ms)");
+  verifie(etatActuel == ERREUR_OBSTACLE && porteOuverte, "obstacle, porte crue ouverte");
+}
+
+void m1() { ouvertureHauteMuette(300); }
+void m10() { ouvertureHauteMuette(-300); }
+
+void m2() {
+  demarrerForce(12, 0);
+  jusqua(22, 59);
+  sim::porteBloquee = true;
+  heureMaximum(23, 0);
+  sim::msMoteur = 0;
+  jusqua(23, 5);
+  verifie(sim::msMoteur > 0 && sim::msMoteur < 1500,
+          "moins de 1,5 s de moteur à 23 h 05 (vu " + std::to_string(sim::msMoteur) + " ms)");
+  jusqua(1, 0);
+  verifie(sim::msMoteur < 80000,
+          "moins de 80 s à 1 h (vu " + std::to_string(sim::msMoteur) + " ms)");
+  sim::porteBloquee = false;
+  jusqua(1, 15);
+  estFermee("à 1 h 15");
+  aucunCode();
+}
+
+void m3_demarrage() {
+  sim::dureeDemarrageMs = 450;
+  demarrerForce(12, 0);
+  fermetureManuelle();
+  tourner(15000);
+  estFermee("après la fermeture");
+  aucunCode();
+  verifie(releveValide && releveCourant == 300,
+          "relevé à 300 mA (vu " + std::to_string(releveCourant) + ")");
+}
+
+// Une pointe au milieu d'une fermeture
+void pointe(unsigned long duree) {
+  demarrerForce(12, 0);
+  fermetureManuelle();
+  sim::courantMa = 2500;
+  tourner(duree);
+  sim::courantMa = 300;
+}
+
+void m3_pointe_courte() {
+  pointe(200);
+  tourner(15000);
+  estFermee("après la pointe de 200 ms");
+}
+
+void m3_pointe_longue() {
+  pointe(500);
+  verifie(!sim::moteurEnMarche() && etatActuel == ERREUR_OBSTACLE, "arrêt à la pointe de 500 ms");
+}
+
+void m4_cycle() {
+  sim::capteurFou = true;
+  demarrerForce(12, 0);
+  estOuverte("au démarrage");
+  jusqua(23, 30);
+  estFermee("30 min après l'heure maximum");
+}
+
+void m4_bloquee() {
+  sim::capteurFou = true;
+  demarrerForce(12, 0);
+  tourner(5000);
+  sim::porteBloquee = true;
+  for (int essai = 1; essai <= 3; ++essai) {
+    allumerEcran();
+    appuiBref();
+    const unsigned long debut = sim::msMoteur;
+    tourner(30000);
+    const unsigned long duree = sim::msMoteur - debut;
+    if (essai < 3) {
+      verifie(duree < 2000, "essai " + std::to_string(essai) + " : arrêt au courant (vu " +
+                                std::to_string(duree) + " ms)");
+    } else {
+      verifie(duree >= delaiAuteur * 1000UL,
+              "troisième essai jusqu'au délai (vu " + std::to_string(duree) + " ms)");
+    }
+  }
+}
+
+void m5() {
+  sim::capteurPresent = false;
+  demarrerForce(12, 0);
+  verifie(erreurActuelle == ALERTE_COURANT, "ALERTE_CAPTEUR_COURANT");
+  estOuverte("au démarrage");
+  jusqua(23, 15);
+  estFermee("la nuit");
+  sim::capteurPresent = true;
+  jusqua(7, 3);
+  estOuverte("à 7 h 03");
+  aucunCode();
+}
+
+void m6() {
+  demarrerForce(12, 0);
+  fermetureManuelle();
+  tourner(500);
+  sim::capteurPresent = false;
+  tourner(15000);
+  estFermee("capteur perdu en route");
+}
+
+void tensionBasse(int tension) {
+  sim::tension12Mv = sim::tension12ReposMv = tension;
+  demarrerForce(12, 0);
+  verifie(erreurActuelle == ALERTE_TENSION, "ALERTE_TENSION");
+  estOuverte("au démarrage");
+}
+
+void m7_9v() { tensionBasse(9000); }
+void m7_fil() { tensionBasse(0); }
+
+void m7_repos() {
+  sim::tension12ReposMv = 9000;
+  demarrerForce(12, 0);
+  fermetureManuelle();
+  tourner(15000);
+  estFermee("après la fermeture");
+  aucunCode();
+}
+
+void m12_tension_apres_courant() {
+  sim::capteurPresent = false;
+  demarrerForce(12, 0);
+  verifie(erreurActuelle == ALERTE_COURANT, "ALERTE_CAPTEUR_COURANT");
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+}
+
+void m12_courant_apres_tension() {
+  demarrerForce(12, 0);
+  sim::tensionMv = 4000;
+  attendreErreur(ALERTE_TENSION, 70000);
+  sim::capteurPresent = false;
+  allumerEcran();
+  appuiBref();
+  tourner(15000);
+  estFermee("sans capteur");
+  verifie(erreurActuelle == ALERTE_TENSION, "l'alerte de tension reste");
+}
+
+void m12_erreur() {
+  sim::capteurPresent = false;
+  demarrerForce(12, 0);
+  sim::changerAnnee(2000);
+  tourner(1000);
+  verifie(erreurActuelle == RTC_ABERRANT, "ERREUR_RTC_ABERRANT");
+  sim::lumiere = BASSE;
+  minutes(12);
+  estFermee("par la lumière");
+  verifie(erreurActuelle == RTC_ABERRANT, "l'erreur reste une erreur");
+}
+
+void m12_acquittee() {
+  sim::tension12Mv = 9000;
+  demarrerForce(12, 0);
+  verifie(erreurActuelle == ALERTE_TENSION, "ALERTE_TENSION");
+  acquitter();
+  minutes(5);
+  aucunCode();
+  allumerEcran();
+  appuiBref();
+  tourner(15000);
+  verifie(erreurActuelle == ALERTE_TENSION, "elle revient après un mouvement");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -1926,6 +2120,23 @@ const Cas CAS[] = {
   {"H15", "passer à 23 h 30", h15_ferme},
   {"H15", "heure perdue, régler midi", h15_perdue},
   {"H16", "sans module d'horloge", h16},
+  {"M1", "ouverture, haute muette", m1},
+  {"M2", "porte bloquée à l'heure maximum", m2},
+  {"M3", "courant de démarrage de 450 ms", m3_demarrage},
+  {"M3", "pointe de 200 ms", m3_pointe_courte},
+  {"M3", "pointe de 500 ms", m3_pointe_longue},
+  {"M4", "capteur à 0x8000 : un cycle", m4_cycle},
+  {"M4", "capteur à 0x8000 : porte bloquée", m4_bloquee},
+  {"M5", "capteur absent puis rebranché", m5},
+  {"M6", "capteur perdu pendant une fermeture", m6},
+  {"M7", "9 V en marche", m7_9v},
+  {"M7", "fil de mesure débranché", m7_fil},
+  {"M7", "9 V moteur arrêté seulement", m7_repos},
+  {"M10", "courant négatif", m10},
+  {"M12", "tension après courant", m12_tension_apres_courant},
+  {"M12", "courant après tension", m12_courant_apres_tension},
+  {"M12", "une erreur reste une erreur", m12_erreur},
+  {"M12", "alerte de tension du relevé acquittée", m12_acquittee},
   {"M8", "bus coincé pendant une fermeture", m8_fermeture},
   {"M8", "bus libéré après 3 s", m8_libere},
   {"M8", "bus coincé dès la mise sous tension", m8_demarrage},
@@ -1940,24 +2151,39 @@ int main(int argc, char **argv) {
   if (argc > 1) {
     const int i = std::atoi(argv[1]);
     if (i < 0 || i >= NOMBRE) return 2;
+    const bool rapide = argc > 2;  // M14
+    if (rapide) {
+      sim::vitesseMontee = 8.5;
+      sim::vitesseDescente = 9.5;
+      delaiAuteur = 8;
+    }
     alarm(10);  // un essai qui ne finit pas ne bloque pas les autres
     CAS[i].essai();
-    std::printf("%s %-3s  %s\n%s", constats.empty() ? "OK   " : "ÉCHEC", CAS[i].critere,
-                CAS[i].titre, constats.c_str());
+    std::printf("%s %-3s  %s\n%s", constats.empty() ? "OK   " : "ÉCHEC",
+                rapide ? "M14" : CAS[i].critere,
+                (std::string(rapide ? std::string(CAS[i].critere) + " " : "") + CAS[i].titre).c_str(),
+                constats.c_str());
     return constats.empty() ? 0 : 1;
   }
 
-  int rates = 0;
-  for (int i = 0; i < NOMBRE; ++i) {
+  int rates = 0, nombre = 0;
+  auto lancer = [&](int i, bool rapide) {
     std::fflush(stdout);
-    const std::string commande = "\"" + std::string(argv[0]) + "\" " + std::to_string(i);
+    const std::string commande = "\"" + std::string(argv[0]) + "\" " + std::to_string(i) +
+                                 (rapide ? " rapide" : "");
     const int statut = std::system(commande.c_str());
+    ++nombre;
     if (statut != 0) ++rates;
     // Un cas qui plante n'a rien pu afficher : 256 est la sortie normale en échec.
     if (statut != 0 && statut != 256) {
       std::printf("ÉCHEC %-3s  %s (processus interrompu)\n", CAS[i].critere, CAS[i].titre);
     }
+  };
+  for (int i = 0; i < NOMBRE; ++i) lancer(i, false);
+  // M14 : les cas du brief 0005, porte plus lente, délais à 8 s
+  for (int i = 0; i < NOMBRE; ++i) {
+    if (CAS[i].critere[0] == 'P') lancer(i, true);
   }
-  std::printf("%d cas, %d échec(s)\n", NOMBRE, rates);
+  std::printf("%d cas, %d échec(s)\n", nombre, rates);
   return rates ? 1 : 0;
 }

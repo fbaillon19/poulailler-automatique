@@ -49,6 +49,20 @@ extern bool debordement;           // on a écrit au-delà de la 16e colonne
 extern unsigned long effacements;  // nombre de clear()
 bool ledAllumee();
 
+// Le capteur de courant et le moteur
+extern bool capteurPresent;
+extern bool capteurFou;            // courant et tension à 0x8000
+extern int courantMa;              // moteur en marche ; négatif : monté à l'envers
+extern int courantBlocageMa;       // au démarrage, et quand le moteur force
+extern unsigned long dureeDemarrageMs;
+extern bool forceSiBloque;         // force quand la porte est bloquée ou en haut
+extern int tension12Mv;            // moteur en marche ; 0 : fil débranché
+extern int tension12ReposMv;       // moteur arrêté
+
+// Les vitesses de la porte de l'auteur, cm/s
+extern double vitesseMontee;
+extern double vitesseDescente;
+
 // Le bus I2C
 extern bool busCoince;             // chaque échange dure 3 ms et échoue
 bool echange();                    // un échange sur le bus ; faux s'il échoue

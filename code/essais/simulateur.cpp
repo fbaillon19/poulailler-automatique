@@ -17,6 +17,7 @@ const int LED_COUPURE = 3;
 unsigned long temps = 0;
 uint32_t debutHorloge = 0;  // secondes Unix à millis() == 0
 int sorties[20] = {0};
+unsigned long debutMarcheMoteur = 0;
 bool horlogeFigee = false;
 uint32_t heureFigee = 0;
 
@@ -48,7 +49,7 @@ void avancerPorteAuteur(unsigned long ms) {
   if (monte() || descend()) {
     sim::msMoteur += ms;
     if (!sim::porteBloquee) {
-      derouleCm += monte() ? -12.5 * s : sim::HAUT_CM / 3 * s;
+      derouleCm += monte() ? -sim::vitesseMontee * s : sim::vitesseDescente * s;
     }
   } else if (derouleCm < 2.5 && !sim::porteBloquee) {
     derouleCm = std::min(2.5, derouleCm + s);  // la porte s'affaisse
@@ -134,6 +135,16 @@ void figerHorloge() {
 bool moteurEnMarche() { return monte() || descend(); }
 
 bool busCoince = false;
+bool capteurPresent = true;
+bool capteurFou = false;
+int courantMa = 300;
+int courantBlocageMa = 2500;
+unsigned long dureeDemarrageMs = 150;
+bool forceSiBloque = false;
+int tension12Mv = 12100;
+int tension12ReposMv = 12100;
+double vitesseMontee = 12.5;
+double vitesseDescente = HAUT_CM / 3;
 
 }  // namespace sim
 
@@ -144,6 +155,33 @@ bool temoinBus = false;
 uint8_t destinataire = 0;
 uint8_t emis[3];
 int nombreEmis = 0;
+uint8_t registreIna = 0;
+uint16_t configurationIna = 0x4127;  // valeur à la mise sous tension
+uint8_t recu[2];
+int rang = 0;
+
+// Le courant que prend le moteur à cet instant, mA
+int courantMoteur() {
+  if (!monte() && !descend()) return 0;
+  const bool enHaut = sim::porteAuteur ? hauteur >= sim::HAUT_CM - 0.001
+                                       : sim::positionMs >= sim::COURSE_MS;
+  const bool force = temps - debutMarcheMoteur < sim::dureeDemarrageMs ||
+                     (sim::forceSiBloque && (sim::porteBloquee || (monte() && enHaut)));
+  if (!force) return sim::courantMa;
+  return sim::courantMa < 0 ? -sim::courantBlocageMa : sim::courantBlocageMa;
+}
+
+// Registres de l'INA226 : 25 µA et 1,25 mV par pas
+uint16_t registre(uint8_t adresse) {
+  if (adresse == 0x00) return configurationIna;
+  if (sim::capteurFou) return 0x8000;
+  if (adresse == 0x01) {
+    const long pas = std::max(-32768L, std::min(32767L, courantMoteur() * 40L));
+    return static_cast<uint16_t>(pas);
+  }
+  const int mv = monte() || descend() ? sim::tension12Mv : sim::tension12ReposMv;
+  return static_cast<uint16_t>(mv * 4L / 5);
+}
 
 }  // namespace
 
@@ -178,16 +216,27 @@ void TwoWire::write(uint8_t octet) {
 uint8_t TwoWire::endTransmission() {
   if (!sim::echange()) return 5;
   if (destinataire == 0x68) return sim::horlogeAbsente ? 2 : 0;
-  return 2;
-}
-uint8_t TwoWire::requestFrom(uint8_t, uint8_t) {
-  sim::echange();
+  if (destinataire != 0x40 || !sim::capteurPresent) return 2;
+  if (nombreEmis >= 1) registreIna = emis[0];
+  if (nombreEmis == 3 && registreIna == 0x00) configurationIna = emis[1] << 8 | emis[2];
   return 0;
 }
-int TwoWire::read() { return -1; }
+uint8_t TwoWire::requestFrom(uint8_t adresse, uint8_t) {
+  if (!sim::echange() || adresse != 0x40 || !sim::capteurPresent) return 0;
+  const uint16_t valeur = registre(registreIna);
+  recu[0] = valeur >> 8;
+  recu[1] = valeur & 0xFF;
+  rang = 0;
+  return 2;
+}
+int TwoWire::read() { return rang < 2 ? recu[rang++] : -1; }
 
 void pinMode(int, int) {}
-void digitalWrite(int broche, int valeur) { sorties[broche] = valeur; }
+void digitalWrite(int broche, int valeur) {
+  const bool enMarche = monte() || descend();
+  sorties[broche] = valeur;
+  if (!enMarche && (monte() || descend())) debutMarcheMoteur = temps;
+}
 
 int digitalRead(int broche) {
   switch (broche) {
