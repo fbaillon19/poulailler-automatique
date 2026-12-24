@@ -89,6 +89,7 @@ bool porteBloquee = false;
 bool deuxFinsDeCourse = false;
 bool hautColle = false;
 std::string ecran[2] = {std::string(COLONNES, ' '), std::string(COLONNES, ' ')};
+std::set<std::pair<std::string, bool>> vusEnMarche;
 bool ecranAllume = false;
 bool debordement = false;
 unsigned long effacements = 0;
@@ -267,6 +268,7 @@ int lireADC(bool octetHaut) {
 unsigned long millis() { return temps; }
 
 void delay(unsigned long ms) {
+  if (monte() || descend()) sim::vusEnMarche.insert({sim::ecran[1], monte()});
   avancerPorte(ms);
   temps += ms;
 }

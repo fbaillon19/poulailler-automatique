@@ -37,6 +37,8 @@ void preparerMesure();
 void mesurerMoteur();
 bool moteurForce();
 void publierReleve();
+void afficherMouvement();
+void afficherReleve();
 bool porteRemonte();
 void gererRemontee();
 bool heureEte(const DateTime &hiver);

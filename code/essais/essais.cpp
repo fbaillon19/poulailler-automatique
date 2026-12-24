@@ -22,8 +22,6 @@ void loop();
 extern uint8_t erreurActuelle;
 DateTime heureLocale();
 extern bool horlogeAbsente;
-extern bool releveValide;
-extern int releveCourant;
 extern int regleJour, regleMois, regleAnnee, regleHeure, regleMinute;
 
 namespace {
@@ -602,6 +600,15 @@ bool estLumiere() {
   return l.substr(0, 4) == "Lum:" && l.substr(8) == std::string(8, ' ');
 }
 
+bool estMoteur() { return sim::ecran[0].substr(0, 4) == "Mot:"; }
+
+// Attend le tour du relevé en ligne 1.
+void ligneMoteur(const std::string &texte) {
+  allumerEcran();
+  for (int i = 0; i < 120 && !estMoteur(); ++i) tourner(100);
+  affiche(0, texte);
+}
+
 void allume() { verifie(sim::ecranAllume, "écran allumé"); }
 void eteint() { verifie(!sim::ecranAllume, "écran éteint"); }
 
@@ -729,7 +736,8 @@ void s8() {
   aucunCode();
   tourner(500);
   for (int i = 0; i < 8; ++i) {
-    verifie(estHeure() || estLumiere(), "ligne 1 : l'heure ou « Lum: », sans reste (vu " + vu(0) + ")");
+    verifie(estHeure() || estLumiere() || estMoteur(),
+            "ligne 1 : l'heure, « Lum: » ou « Mot: », sans reste (vu " + vu(0) + ")");
     tourner(1000);
   }
 }
@@ -762,8 +770,10 @@ void obstacleDuSoir(bool avecAlerte) {
   while (heureSimulee() < fin) {
     loop();
     const bool attendu = sim::ecran[1] == complete("ERR OBSTACLE") ||
-                         sim::ecran[1] == complete("Fermeture...");
-    if (!verifie(attendu, "ligne 2 « ERR OBSTACLE » ou « Fermeture... » (vu " + vu(1) + ")")) return;
+                         sim::ecran[1] == complete("Fermeture...") ||
+                         sim::ecran[1] == complete("Remontee...");
+    if (!verifie(attendu, "ligne 2 « ERR OBSTACLE », « Remontee... » ou « Fermeture... » (vu " +
+                              vu(1) + ")")) return;
     if (!verifie(sim::ecranAllume, "écran toujours allumé")) return;
   }
 }
@@ -783,7 +793,8 @@ void s11() {
   tourner(500);
   allume();
   for (int i = 0; i < 8; ++i) {
-    verifie(estHeure() || estLumiere(), "ligne 1 : l'heure ou « Lum: », sans reste (vu " + vu(0) + ")");
+    verifie(estHeure() || estLumiere() || estMoteur(),
+            "ligne 1 : l'heure, « Lum: » ou « Mot: », sans reste (vu " + vu(0) + ")");
     tourner(1000);
   }
 }
@@ -1824,6 +1835,8 @@ void ouvertureHauteMuette(int courant) {
           "moteur arrêté au plus 1 s après l'arrivée en haut (vu " +
               std::to_string(millis() - arrivee) + " ms)");
   verifie(etatActuel == ERREUR_OBSTACLE && porteOuverte, "obstacle, porte crue ouverte");
+  tourner(500);
+  affiche(1, "ERR MOTEUR FORCE");
 }
 
 void m1() { ouvertureHauteMuette(300); }
@@ -1854,8 +1867,7 @@ void m3_demarrage() {
   tourner(15000);
   estFermee("après la fermeture");
   aucunCode();
-  verifie(releveValide && releveCourant == 300,
-          "relevé à 300 mA (vu " + std::to_string(releveCourant) + ")");
+  ligneMoteur("Mot: 300mA 12.1V");
 }
 
 // Une pointe au milieu d'une fermeture
@@ -1991,6 +2003,119 @@ void m12_acquittee() {
   appuiBref();
   tourner(15000);
   verifie(erreurActuelle == ALERTE_TENSION, "elle revient après un mouvement");
+}
+
+// Les textes vus moteur en marche, dans une calibration.
+void vus(const std::vector<std::pair<std::string, bool>> &attendus) {
+  std::set<std::pair<std::string, bool>> ensemble;
+  for (const auto &a : attendus) ensemble.insert({complete(a.first), a.second});
+  std::string liste;
+  for (const auto &v : sim::vusEnMarche) {
+    liste += " « " + v.first + (v.second ? " » en montant," : " » en descendant,");
+  }
+  verifie(sim::vusEnMarche == ensemble, "textes moteur en marche (vus" + liste + ")");
+}
+
+void m11_calibration() {
+  demarrerAuteur(12, 0, 0);
+  vus({{"Verif. capteur", true}, {"Fermeture...", false}, {"Ouverture...", true}});
+  verifie(!sim::debordement, "rien au-delà de la 16e colonne");
+}
+
+void m11_calibration_collee() {
+  sim::basColle = true;
+  demarrerAuteur(12, 0, 0);
+  vus({{"Verif. capteur", true}, {"Descente...", false}});
+}
+
+// Corde à reprendre, puis une erreur acquittée : la calibration remonte.
+void m11_calibration_remontee() {
+  demarrerAuteur(12, 0);
+  fermetureBloquee();
+  sim::obstacleCm = 0;
+  sim::deuxFinsDeCourse = true;
+  allumerEcran();
+  appuiBref();
+  tourner(5000);
+  verifie(erreurActuelle == CAPTEURS_INCOHERENTS, "ERREUR_CAPTEURS_INCOHERENTS");
+  sim::deuxFinsDeCourse = false;
+  sim::vusEnMarche.clear();
+  acquitter();
+  verifie(sim::vusEnMarche.count({complete("Remontee..."), true}) == 1, "« Remontee... » en montant");
+  verifie(sim::vusEnMarche.count({complete("Fermeture..."), false}) == 1,
+          "« Fermeture... » en descendant");
+  verifie(sim::vusEnMarche.count({complete("Fermeture..."), true}) == 0,
+          "jamais « Fermeture... » en montant");
+}
+
+void m11_remontee() {
+  demarrerAuteur(12, 0);
+  fermetureBloquee();
+  affiche(1, "ERR OBSTACLE");
+  allumerEcran();
+  appuiBref();
+  tourner(500);
+  affiche(1, "Remontee...");
+  verifie(sim::moteurEnMarche(), "moteur en marche");
+}
+
+// Basse collée découverte par une remontée : la redescente s'annonce.
+void m11_descente() {
+  demarrerAuteur(12, 0);
+  fermetureBloquee();
+  sim::basColle = true;
+  sim::vusEnMarche.clear();
+  allumerEcran();
+  appuiBref();
+  tourner(40000);
+  verifie(sim::vusEnMarche.count({complete("Descente..."), false}) == 1,
+          "« Descente... » en descendant");
+}
+
+// Une fermeture avec ce courant et cette tension, puis le relevé.
+void releve(int courant, int tension, const std::string &texte) {
+  demarrerForce(12, 0);
+  sim::courantMa = courant;
+  sim::tension12Mv = tension;
+  tourner(5000);
+  allumerEcran();
+  appuiBref();
+  tourner(15000);
+  if (erreurActuelle == ALERTE_TENSION) acquitter();
+  sim::debordement = false;
+  ligneMoteur(texte);
+  verifie(!sim::debordement, "rien au-delà de la 16e colonne");
+}
+
+void m11_5() { releve(5, 12100, "Mot:   5mA 12.1V"); }
+void m11_45() { releve(45, 9000, "Mot:  45mA  9.0V"); }
+void m11_320() { releve(320, 12100, "Mot: 320mA 12.1V"); }
+void m11_819() { releve(819, 12100, "Mot:>819mA 12.1V"); }
+
+void m11_absent() {
+  sim::capteurPresent = false;
+  demarrerForce(12, 0);
+  allumerEcran();
+  tourner(500);
+  affiche(0, "ALERTE COURANT");
+  acquitter();
+  ligneMoteur("Mot: ?");
+}
+
+// Trois pages de 3 s : l'heure, la lumière, le relevé. Aucune mesure de nuit,
+// porte en bas : pas encore de relevé.
+void m11_tour() {
+  demarrerForce(2, 0, 0);
+  allumerEcran();
+  ligneMoteur("Mot: ?");
+  const unsigned long debut = millis();
+  while (estMoteur()) loop();
+  verifie(millis() - debut > 2500 && millis() - debut < 3500, "relevé affiché 3 s");
+  verifie(estHeure(), "puis l'heure (vu " + vu(0) + ")");
+  tourner(3200);
+  verifie(estLumiere(), "puis la lumière (vu " + vu(0) + ")");
+  tourner(3200);
+  verifie(estMoteur(), "puis le relevé (vu " + vu(0) + ")");
 }
 
 struct Cas {
@@ -2133,6 +2258,17 @@ const Cas CAS[] = {
   {"M7", "fil de mesure débranché", m7_fil},
   {"M7", "9 V moteur arrêté seulement", m7_repos},
   {"M10", "courant négatif", m10},
+  {"M11", "calibration : vérification, descente, montée", m11_calibration},
+  {"M11", "calibration : basse collée", m11_calibration_collee},
+  {"M11", "calibration avec de la corde à reprendre", m11_calibration_remontee},
+  {"M11", "remontée", m11_remontee},
+  {"M11", "redescente avant une erreur", m11_descente},
+  {"M11", "relevé de 5 mA", m11_5},
+  {"M11", "relevé de 45 mA à 9 V", m11_45},
+  {"M11", "relevé de 320 mA", m11_320},
+  {"M11", "relevé de 819 mA", m11_819},
+  {"M11", "capteur absent, puis alerte acquittée", m11_absent},
+  {"M11", "tour de la ligne 1, sans relevé", m11_tour},
   {"M12", "tension après courant", m12_tension_apres_courant},
   {"M12", "courant après tension", m12_courant_apres_tension},
   {"M12", "une erreur reste une erreur", m12_erreur},

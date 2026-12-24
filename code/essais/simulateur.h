@@ -1,7 +1,9 @@
 // L'Arduino et la porte simulés : ce qu'un essai règle et ce qu'il mesure.
 #pragma once
 #include <cstdint>
+#include <set>
 #include <string>
+#include <utility>
 
 namespace sim {
 
@@ -40,6 +42,9 @@ extern unsigned long msMonteeEnDescente;  // la porte monte, le moteur descendan
 extern unsigned long positionMs;       // 0 = en bas, COURSE_MS = en haut
 extern unsigned long msMoteur;         // temps moteur en marche
 extern unsigned long msContreButee;    // dont : fin de course du sens déjà active
+
+// Ce que la ligne 2 a montré moteur en marche : le texte, et vrai s'il montait
+extern std::set<std::pair<std::string, bool>> vusEnMarche;
 
 // Écran et LED
 const int COLONNES = 16;

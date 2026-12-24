@@ -244,8 +244,8 @@ bool dateTournee = false;             // une des cinq valeurs a été tournée
 bool heureTournee = false;
 bool heureFiableALEntree = false;
 
-// Affichage luminosité
-bool afficherLuminosite = false;
+// Ligne 1 sans code : l'heure, la luminosité, le relevé du moteur
+uint8_t pageLigne1 = 0;
 unsigned long dernierAlternanceLCD = 0;
 
 // Vérification RTC
@@ -624,8 +624,13 @@ bool porteEnMouvement() {
 // Attend la fin du mouvement lancé, surveillé comme depuis loop().
 void attendreFinMouvement() {
   calibrationEnCours = true;
+  EtatPorte montre = ARRET;  // le mouvement écrit sur la ligne 2
   while (porteEnMouvement()) {
     gererMouvementPorte();
+    if (porteEnMouvement() && etatActuel != montre && !ecranSuspendu()) {
+      montre = etatActuel;
+      afficherMouvement();
+    }
     delay(10);
   }
   calibrationEnCours = false;
@@ -636,6 +641,8 @@ void attendreFinMouvement() {
 // se lève. Retourne true si elle disait vrai.
 bool verifierBasse() {
   Serial.println(F("Vérification du capteur BAS..."));
+  lcd.setCursor(0, 1);
+  lcd.print(F("Verif. capteur  "));
   lancerMoteur(true);
   unsigned long debut = millis();
   while (digitalRead(FIN_COURSE_BAS) == LOW &&
@@ -658,6 +665,8 @@ bool verifierBasse() {
 void redescendreEtSignaler(unsigned long montee) {
   unsigned long maximum = (unsigned long)timeoutFermeture * 1000;
   unsigned long duree = montee < maximum ? montee : maximum;
+  lcd.setCursor(0, 1);
+  lcd.print(F("Descente...     "));
   lancerMoteur(false);
   unsigned long debut = millis();
   while (millis() - debut < duree) {
@@ -697,8 +706,6 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   }
   
   // 2. Aller en position BAS
-  lcd.setCursor(0, 1);
-  lcd.print(F("Fermeture...    "));
   // Avec de la corde à reprendre, la remontée vérifie la basse elle-même
   if (basActif && cordeARattraper == 0) {
     if (!verifierBasse()) {
@@ -734,8 +741,6 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   }
   
   // 3. Monter en position HAUT
-  lcd.setCursor(0, 1);
-  lcd.print(F("Ouverture...    "));
   Serial.println(F("Montée vers position HAUT..."));
   lancerOuverture();
   attendreFinMouvement();
@@ -1338,6 +1343,44 @@ void eteindreLCD() {
   }
 }
 
+// Ligne 2, moteur en marche ou pendant la relecture de la basse
+void afficherMouvement() {
+  lcd.setCursor(0, 1);
+  if (etatActuel == OUVERTURE) {
+    lcd.print(F("Ouverture...    "));
+  } else if (etatActuel == FERMETURE) {
+    lcd.print(F("Fermeture...    "));
+  } else {
+    lcd.print(F("Remontee...     "));
+  }
+}
+
+// « Mot: 320mA 12.1V » : le courant le plus fort et la tension la plus basse de
+// la dernière marche. « >819 » quand le moteur a forcé.
+void afficherReleve() {
+  if (!releveValide || !capteurPresent) {
+    lcd.print(F("Mot: ?          "));
+    return;
+  }
+  lcd.print(F("Mot:"));
+  if (releveCourant >= COURANT_FORCE_MA) {
+    lcd.print(">");
+    lcd.print(COURANT_MAX_MA);
+  } else {
+    lcd.print(" ");
+    if (releveCourant < 10) lcd.print("  ");
+    else if (releveCourant < 100) lcd.print(" ");
+    lcd.print(releveCourant);
+  }
+  lcd.print(F("mA "));
+  int dixiemes = (releveTension + 50) / 100;
+  if (dixiemes < 100) lcd.print(" ");
+  lcd.print(dixiemes / 10);
+  lcd.print(".");
+  lcd.print(dixiemes % 10);
+  lcd.print("V");
+}
+
 void gererAffichageLCD(DateTime maintenant) {
   lcd.setCursor(0, 0);
   
@@ -1345,18 +1388,23 @@ void gererAffichageLCD(DateTime maintenant) {
     case MODE_NORMAL:
       // Chaque ligne s'écrit sur 16 caractères : rien ne reste du texte
       // précédent, sans effacer l'écran.
-      // Ligne 1: l'alerte, sinon alterner heure / luminosité toutes les 3s
+      // Ligne 1: l'alerte, sinon l'heure, la luminosité et le relevé du moteur
+      // tour à tour, 3s chacun
       if (erreurActuelle == ALERTE_CAPTEUR_LUMIERE) {
         lcd.print(F("ALERTE LUMIERE  "));
       } else if (erreurActuelle == ALERTE_TENSION_FAIBLE) {
         lcd.print(F("ALERTE TENSION  "));
+      } else if (erreurActuelle == ALERTE_CAPTEUR_COURANT) {
+        lcd.print(F("ALERTE COURANT  "));
       } else {
         if (millis() - dernierAlternanceLCD > 3000) {
           dernierAlternanceLCD = millis();
-          afficherLuminosite = !afficherLuminosite;
+          pageLigne1 = (pageLigne1 + 1) % 3;
         }
         
-        if (afficherLuminosite) {
+        if (pageLigne1 == 2) {
+          afficherReleve();
+        } else if (pageLigne1 == 1) {
           int lumiere = analogRead(CAPTEUR_LUMIERE);
           lcd.print(F("Lum:"));
           if (lumiere < 10) lcd.print("   ");
@@ -1377,12 +1425,10 @@ void gererAffichageLCD(DateTime maintenant) {
       // Ligne 2: Statut porte. L'obstacle passe avant la temporisation, qui
       // repart dès la fermeture lancée et le cacherait.
       lcd.setCursor(0, 1);
-      if (etatActuel == OUVERTURE) {
-        lcd.print(F("Ouverture...    "));
-      } else if (etatActuel == FERMETURE || etatActuel == REMONTEE) {
-        lcd.print(F("Fermeture...    "));
+      if (porteEnMouvement()) {
+        afficherMouvement();
       } else if (etatActuel == ERREUR_OBSTACLE) {
-        lcd.print(F("ERR OBSTACLE    "));
+        lcd.print(arretParForce ? F("ERR MOTEUR FORCE") : F("ERR OBSTACLE    "));
       } else if (lumiereFaibleDetectee) {
         unsigned long duree = tempoFermetureMinutes * 60000UL;
         unsigned long ecoule = millis() - debutLumiereFaible;
