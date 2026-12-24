@@ -35,6 +35,8 @@ bool porteRemonte();
 void gererRemontee();
 bool heureEte(const DateTime &hiver);
 DateTime heureLocale();
+DateTime lireHorloge();
+bool ecranSuspendu();
 int longueurMois(int mois, int annee);
 int jourRegle();
 int enBoucle(int valeur, int direction, int nombre);

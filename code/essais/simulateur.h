@@ -49,6 +49,11 @@ extern bool debordement;           // on a écrit au-delà de la 16e colonne
 extern unsigned long effacements;  // nombre de clear()
 bool ledAllumee();
 
+// Le bus I2C
+extern bool busCoince;             // chaque échange dure 3 ms et échoue
+bool echange();                    // un échange sur le bus ; faux s'il échoue
+uint32_t heureHorloge();           // l'heure de l'horloge, sans passer par le bus
+
 void reglerHorloge(int annee, int heure, int minute);
 void changerAnnee(int annee);          // garde l'heure du jour
 void figerHorloge();                   // rtc.now() ne bouge plus

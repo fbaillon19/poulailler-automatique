@@ -14,9 +14,16 @@ public:
     effacer();
     ++sim::effacements;
   }
-  void backlight() { sim::ecranAllume = true; }
-  void noBacklight() { sim::ecranAllume = false; }
+  void backlight() {
+    sim::echange();
+    sim::ecranAllume = true;
+  }
+  void noBacklight() {
+    sim::echange();
+    sim::ecranAllume = false;
+  }
   void setCursor(uint8_t c, uint8_t l) {
+    octet();
     colonne = c;
     ligne = l;
   }
@@ -24,7 +31,12 @@ public:
   template <class T> void print(const T &nombre) { ecrire(std::to_string(nombre)); }
 
 private:
+  // Un octet envoyé à l'écran coûte six échanges
+  void octet() {
+    for (int i = 0; i < 6; ++i) sim::echange();
+  }
   void effacer() {
+    octet();
     sim::ecran[0].assign(sim::COLONNES, ' ');
     sim::ecran[1].assign(sim::COLONNES, ' ');
     colonne = ligne = 0;
@@ -32,6 +44,7 @@ private:
   // Ce qui dépasse la dernière colonne est ignoré, mais signalé.
   void ecrire(const std::string &texte) {
     for (char c : texte) {
+      octet();
       if (colonne < sim::COLONNES) sim::ecran[ligne][colonne] = c;
       else sim::debordement = true;
       ++colonne;

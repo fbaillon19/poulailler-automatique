@@ -1,6 +1,6 @@
 // Les essais, un par critère des briefs 0001 (E1 à E16) et
 // 0002 (A1 à A15), 0004 (S1 à S13) et 0005 (P1 à P26)
-// et 0006 (H0 à H16).
+// et 0006 (H0 à H16) et 0007 (M1 à M14).
 //   essais            lance tous les cas, chacun dans un processus neuf
 //   essais <numéro>   lance un seul cas
 #include <cstdio>
@@ -33,10 +33,10 @@ const unsigned long TOLERANCE_BUTEE_MS = 100;
 
 std::string constats;  // ce qui a échoué dans le cas en cours
 
-uint32_t heureSimulee() { return RTC_DS3231().now().unixtime(); }
+uint32_t heureSimulee() { return sim::heureHorloge(); }
 
 std::string etat() {
-  const DateTime t = RTC_DS3231().now();
+  const DateTime t(sim::heureHorloge());
   char texte[200];
   std::snprintf(texte, sizeof texte,
                 "%02d:%02d:%02d position=%lu/%lu porteOuverte=%d moteur=%d "
@@ -1340,7 +1340,7 @@ void regler(int jour, int mois, int annee, int heure, int minute) {
 }
 
 void horloge(int annee, int mois, int jour, int heure, int minute) {
-  const DateTime t = RTC_DS3231().now();
+  const DateTime t(sim::heureHorloge());
   char vu[40];
   std::snprintf(vu, sizeof vu, "%d/%d/%d %d:%d:%d", t.day(), t.month(), t.year(), t.hour(),
                 t.minute(), t.second());
@@ -1729,6 +1729,76 @@ void h16() {
   dansLeReglage(MODE_NORMAL);
 }
 
+// --- Brief 0007 -----------------------------------------------------------
+
+// Fermeture lancée à la main, porte ouverte depuis le démarrage.
+void fermetureManuelle() {
+  tourner(5000);
+  allumerEcran();
+  appuiBref();
+  tourner(1000);
+  verifie(etatActuel == FERMETURE, "fermeture lancée");
+}
+
+void m8_fermeture() {
+  demarrerAuteur(12, 0);
+  fermetureManuelle();
+  sim::busCoince = true;
+  unsigned long contreButee = 0;
+  for (int i = 0; i < 1000; ++i) {
+    loop();
+    if (sim::moteurEnMarche() && enBas()) {
+      if (!contreButee) contreButee = millis();
+    } else if (contreButee && !sim::moteurEnMarche()) {
+      verifie(millis() - contreButee < 300, "moins de 0,3 s contre la butée (vu " +
+                                               std::to_string(millis() - contreButee) + " ms)");
+      contreButee = 0;
+    }
+  }
+  estFermee("bus coincé");
+}
+
+void m8_libere() {
+  demarrerAuteur(12, 0);
+  fermetureManuelle();
+  sim::busCoince = true;
+  tourner(3000);
+  sim::busCoince = false;
+  minutes(2);
+  aucunCode();
+  estFermee("2 min après");
+}
+
+void m8_demarrage() {
+  sim::busCoince = true;
+  demarrerAuteur(12, 0);
+  verifie(enBas() && !sim::moteurEnMarche(), "setup() fini, porte en bas");
+  verifie(millis() < 60000, "setup() en moins d'une minute");
+}
+
+// La nuit, vingt pannes de bus de 1 s, une par minute.
+void m9_breves() {
+  demarrerAuteur(2, 0, 0);
+  sim::msMoteur = 0;
+  for (int i = 0; i < 20; ++i) {
+    sim::busCoince = true;
+    tourner(1000);
+    sim::busCoince = false;
+    tourner(59000);
+    aucunCode();
+  }
+  moteurJamaisLance();
+  estFermee("après les pannes");
+}
+
+void m9_longue() {
+  demarrerAuteur(2, 0, 0);
+  minutes(3);
+  sim::busCoince = true;
+  minutes(5);
+  verifie(erreurActuelle == RTC_FIGE, "ERREUR_RTC_FIGE");
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -1856,6 +1926,11 @@ const Cas CAS[] = {
   {"H15", "passer à 23 h 30", h15_ferme},
   {"H15", "heure perdue, régler midi", h15_perdue},
   {"H16", "sans module d'horloge", h16},
+  {"M8", "bus coincé pendant une fermeture", m8_fermeture},
+  {"M8", "bus libéré après 3 s", m8_libere},
+  {"M8", "bus coincé dès la mise sous tension", m8_demarrage},
+  {"M9", "vingt pannes de bus de 1 s", m9_breves},
+  {"M9", "panne de bus de 5 min", m9_longue},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 

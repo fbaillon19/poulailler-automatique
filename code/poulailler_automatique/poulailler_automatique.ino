@@ -74,6 +74,10 @@ const int FIN_COURSE_HAUT = 8;
 const int FIN_COURSE_BAS = 9;
 const int LED_COUPURE = 3;
 
+// Bus I2C
+const uint8_t ADRESSE_HORLOGE = 0x68;
+const uint32_t DELAI_BUS_US = 3000;    // au-delà, un échange est abandonné
+
 // ============================================================================
 // CONSTANTES / CONSTANTS
 // ============================================================================
@@ -216,6 +220,8 @@ DateTime derniere_datetime_rtc;
 unsigned long derniere_verification_rtc = 0;
 bool rtc_verification_initialisee = false;
 bool horlogeAbsente = false;          // rtc.begin() a échoué au démarrage
+// Le dernier échange avec l'horloge ou le capteur de courant a dépassé le délai
+bool dernierEchangeDepasse = false;
 
 // Horloge en panne : la lumière seule ferme la porte
 unsigned long debutNuitSansHorloge = 0;
@@ -259,8 +265,23 @@ bool heureEte(const DateTime &hiver) {
   return mois == 3 ? apres : !apres;
 }
 
+// Toutes les lectures de l'heure passent ici. Si le bus ne répond pas, rend la
+// dernière heure lue, ou le 1er janvier 2000 si aucune ne l'a été : une panne
+// brève ne se voit pas, une panne qui dure fait une horloge figée.
+DateTime lireHorloge() {
+  static DateTime derniere(2000, 1, 1);
+  Wire.clearWireTimeoutFlag();
+  Wire.beginTransmission(ADRESSE_HORLOGE);
+  if (Wire.endTransmission() == 0) {
+    DateTime lue = rtc.now();
+    if (!Wire.getWireTimeoutFlag()) derniere = lue;
+  }
+  dernierEchangeDepasse = Wire.getWireTimeoutFlag();
+  return derniere;
+}
+
 DateTime heureLocale() {
-  DateTime maintenant = rtc.now();
+  DateTime maintenant = lireHorloge();
   if (heureEte(maintenant)) {
     return DateTime(maintenant.unixtime() + 3600);
   }
@@ -584,6 +605,12 @@ void calibrerPorteDemarrage(bool horlogeFigee) {
   delay(1000);
 }
 
+// Bus coincé et moteur en marche : les 32 caractères de l'écran retarderaient
+// son arrêt de plus d'une demi-seconde.
+bool ecranSuspendu() {
+  return dernierEchangeDepasse && porteEnMouvement();
+}
+
 // ============================================================================
 // SETUP
 // ============================================================================
@@ -601,6 +628,10 @@ void setup() {
   pinMode(LED_COUPURE, OUTPUT);
   
   arreterMoteur();
+  
+  // Avant tout échange : un bus coincé ne doit pas arrêter le programme, ni
+  // empêcher la porte de se fermer
+  Wire.setWireTimeout(DELAI_BUS_US, true);
   
   // Initialisation LCD
   lcd.init();
@@ -721,7 +752,8 @@ void loop() {
   }
   
   // Rafraîchissement LCD (throttlé à 200ms)
-  if (lcdAllume && (millis() - dernierRafraichissementLCD >= INTERVALLE_RAFRAICHISSEMENT_LCD)) {
+  if (lcdAllume && !ecranSuspendu() &&
+      (millis() - dernierRafraichissementLCD >= INTERVALLE_RAFRAICHISSEMENT_LCD)) {
     dernierRafraichissementLCD = millis();
     
     // Une erreur prend tout l'écran ; une alerte seulement la ligne 1. Pendant
@@ -1014,7 +1046,7 @@ void verifierCapteurLuminosite() {
 }
 
 void verifierRTC() {
-  DateTime maintenant = rtc.now();
+  DateTime maintenant = lireHorloge();
   
   // Une erreur de fins de course passe avant : la position n'est pas connue
   if (erreurFinDeCourse()) {

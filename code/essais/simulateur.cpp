@@ -2,6 +2,7 @@
 
 #include <Arduino.h>
 #include <RTClib.h>
+#include <Wire.h>
 
 #include <algorithm>
 
@@ -132,7 +133,58 @@ void figerHorloge() {
 
 bool moteurEnMarche() { return monte() || descend(); }
 
+bool busCoince = false;
+
 }  // namespace sim
+
+namespace {
+
+uint32_t delaiBusUs = 0;   // délai de garde posé par le programme ; 0 : aucun
+bool temoinBus = false;
+uint8_t destinataire = 0;
+uint8_t emis[3];
+int nombreEmis = 0;
+
+}  // namespace
+
+namespace sim {
+
+// Sans délai de garde, un bus coincé arrête le programme : on le figure par un
+// échange de dix minutes, moteur laissé tel quel.
+bool echange() {
+  if (!busCoince) return true;
+  delay(delaiBusUs ? delaiBusUs / 1000 : 600000);
+  temoinBus = true;
+  return false;
+}
+
+uint32_t heureHorloge() { return horlogeFigee ? heureFigee : debutHorloge + temps / 1000; }
+
+}  // namespace sim
+
+TwoWire Wire;
+
+void TwoWire::setWireTimeout(uint32_t microsecondes, bool) { delaiBusUs = microsecondes; }
+bool TwoWire::getWireTimeoutFlag() { return temoinBus; }
+void TwoWire::clearWireTimeoutFlag() { temoinBus = false; }
+void TwoWire::beginTransmission(uint8_t adresse) {
+  destinataire = adresse;
+  nombreEmis = 0;
+}
+void TwoWire::write(uint8_t octet) {
+  if (nombreEmis < 3) emis[nombreEmis++] = octet;
+}
+// 0 : acquitté ; 2 : personne à cette adresse ; 5 : délai dépassé
+uint8_t TwoWire::endTransmission() {
+  if (!sim::echange()) return 5;
+  if (destinataire == 0x68) return sim::horlogeAbsente ? 2 : 0;
+  return 2;
+}
+uint8_t TwoWire::requestFrom(uint8_t, uint8_t) {
+  sim::echange();
+  return 0;
+}
+int TwoWire::read() { return -1; }
 
 void pinMode(int, int) {}
 void digitalWrite(int broche, int valeur) { sorties[broche] = valeur; }
@@ -196,13 +248,17 @@ uint8_t DateTime::month() const { return dateDe(s).mois; }
 uint8_t DateTime::day() const { return dateDe(s).jour; }
 
 void RTC_DS3231::adjust(const DateTime &date) {
+  if (!sim::echange()) return;
   debutHorloge = date.unixtime() - temps / 1000;
   sim::horlogeAPerduLHeure = false;
   ++sim::ecritures;
 }
 
-bool RTC_DS3231::begin() { return !sim::horlogeAbsente; }
-bool RTC_DS3231::lostPower() { return sim::horlogeAPerduLHeure; }
+bool RTC_DS3231::begin() { return sim::echange() && !sim::horlogeAbsente; }
+bool RTC_DS3231::lostPower() { return sim::echange() && sim::horlogeAPerduLHeure; }
+// Comme RTClib, qui ne regarde pas si l'échange a réussi : un bus coincé rend
+// une heure fausse.
 DateTime RTC_DS3231::now() {
-  return DateTime(horlogeFigee ? heureFigee : debutHorloge + temps / 1000);
+  if (!sim::echange()) return DateTime(2165, 1, 1);
+  return DateTime(sim::heureHorloge());
 }
