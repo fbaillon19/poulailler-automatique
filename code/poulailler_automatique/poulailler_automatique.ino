@@ -1,15 +1,23 @@
 /*
  * ============================================================================
- * POULAILLER AUTOMATIQUE v1.5.0 - Version production terrain
+ * POULAILLER AUTOMATIQUE v1.6.0 - Version production terrain
  * ============================================================================
  * 
  * Description: Système automatisé de porte de poulailler avec interface
  *              encodeur rotatif et gestion d'erreurs complète
  * 
  * Auteur / Author: Frédéric BAILLON
- * Version: 1.5.0
+ * Version: 1.6.0
  * Date: Décembre 2026
  * Licence / License: MIT
+ * 
+ * ============================================================================
+ * NOUVEAUTÉS v1.6.0:
+ * ============================================================================
+ * 
+ * - Capteur de courant INA226 : le moteur qui force s'arrête
+ * - Courant et tension du moteur à l'écran
+ * - Un bus I2C coincé n'arrête plus le programme
  * 
  * ============================================================================
  * NOUVEAUTÉS v1.5.0:
@@ -770,7 +778,7 @@ bool ecranSuspendu() {
 void setup() {
   Serial.begin(9600);
   Serial.println(F("\n\n=========================================="));
-  Serial.println(F("POULAILLER AUTOMATIQUE v1.5.0"));
+  Serial.println(F("POULAILLER AUTOMATIQUE v1.6.0"));
   Serial.println(F("==========================================\n"));
   
   // Configuration pins
@@ -791,7 +799,7 @@ void setup() {
   lcd.backlight();
   lcdAllume = true;
   lcd.setCursor(0, 0);
-  lcd.print(F("Poulailler v1.5"));
+  lcd.print(F("Poulailler v1.6"));
   lcd.setCursor(0, 1);
   lcd.print(F("Encodeur KY-040"));
   delay(2000);

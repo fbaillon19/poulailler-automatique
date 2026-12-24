@@ -1,6 +1,6 @@
 /*
  * ============================================================================
- * ROTARY_ENCODER.CPP v1.5.0 - Implémentation encodeur KY-040
+ * ROTARY_ENCODER.CPP v1.6.0 - Implémentation encodeur KY-040
  * ============================================================================
  * 
  * Basé sur la bibliothèque Encoder de Paul Stoffregen
@@ -15,7 +15,7 @@
  * - Nouveaux modes de réglage (10 modes au total)
  * 
  * Auteur / Author: Frédéric BAILLON
- * Version: 1.5.0
+ * Version: 1.6.0
  * Date: Décembre 2026
  * Licence / License: MIT
  * 

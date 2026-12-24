@@ -15,7 +15,7 @@
  * - Condensateurs 100nF recommandés entre CLK-GND et DT-GND pour filtrage
  * 
  * Auteur / Author: Frédéric BAILLON
- * Version: 1.5.0
+ * Version: 1.6.0
  * Date: Décembre 2026
  * Licence / License: MIT
  * 
