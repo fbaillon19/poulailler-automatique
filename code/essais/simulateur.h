@@ -52,6 +52,7 @@ extern std::string ecran[2];       // les deux lignes affichées
 extern bool ecranAllume;           // rétroéclairage
 extern bool debordement;           // on a écrit au-delà de la 16e colonne
 extern unsigned long effacements;  // nombre de clear()
+extern unsigned long octetsEnMarche;  // octets envoyés à l'écran, moteur en marche
 bool ledAllumee();
 
 // Le capteur de courant et le moteur
@@ -71,6 +72,7 @@ extern double vitesseDescente;
 // Le bus I2C
 extern bool busCoince;             // chaque échange dure 3 ms et échoue
 bool echange();                    // un échange sur le bus ; faux s'il échoue
+extern int lecturesRatees;         // lectures de l'heure qui lâchent en route
 uint32_t heureHorloge();           // l'heure de l'horloge, sans passer par le bus
 
 void reglerHorloge(int annee, int heure, int minute);

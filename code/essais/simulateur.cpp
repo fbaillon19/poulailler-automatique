@@ -49,6 +49,9 @@ void avancerPorteAuteur(unsigned long ms) {
   if (monte() || descend()) {
     sim::msMoteur += ms;
     if (!sim::porteBloquee) {
+      const double reste = monte() ? (sim::HAUT_CM - hauteur) / sim::vitesseMontee
+                                   : hauteur / sim::vitesseDescente;
+      if (reste < s) sim::msContreButee += static_cast<unsigned long>((s - reste) * 1000);
       derouleCm += monte() ? -sim::vitesseMontee * s : sim::vitesseDescente * s;
     }
   } else if (derouleCm < 2.5 && !sim::porteBloquee) {
@@ -93,6 +96,7 @@ std::set<std::pair<std::string, bool>> vusEnMarche;
 bool ecranAllume = false;
 bool debordement = false;
 unsigned long effacements = 0;
+unsigned long octetsEnMarche = 0;
 bool ledAllumee() { return sorties[LED_COUPURE] == HIGH; }
 bool basColle = false;
 bool horlogeAPerduLHeure = false;
@@ -136,6 +140,7 @@ void figerHorloge() {
 bool moteurEnMarche() { return monte() || descend(); }
 
 bool busCoince = false;
+int lecturesRatees = 0;
 bool capteurPresent = true;
 bool capteurFou = false;
 int courantMa = 300;
@@ -310,6 +315,11 @@ bool RTC_DS3231::lostPower() { return sim::echange() && sim::horlogeAPerduLHeure
 // Comme RTClib, qui ne regarde pas si l'échange a réussi : un bus coincé rend
 // une heure fausse.
 DateTime RTC_DS3231::now() {
+  if (sim::lecturesRatees > 0) {  // l'horloge a répondu, puis le bus lâche
+    --sim::lecturesRatees;
+    temoinBus = true;
+    return DateTime(2165, 1, 1);
+  }
   if (!sim::echange()) return DateTime(2165, 1, 1);
   return DateTime(sim::heureHorloge());
 }

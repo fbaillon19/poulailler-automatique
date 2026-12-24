@@ -1759,17 +1759,14 @@ void m8_fermeture() {
   demarrerAuteur(12, 0);
   fermetureManuelle();
   sim::busCoince = true;
-  unsigned long contreButee = 0;
-  for (int i = 0; i < 1000; ++i) {
-    loop();
-    if (sim::moteurEnMarche() && enBas()) {
-      if (!contreButee) contreButee = millis();
-    } else if (contreButee && !sim::moteurEnMarche()) {
-      verifie(millis() - contreButee < 300, "moins de 0,3 s contre la butée (vu " +
-                                               std::to_string(millis() - contreButee) + " ms)");
-      contreButee = 0;
-    }
-  }
+  sim::msContreButee = 0;
+  tourner(100);  // le premier échange dépasse le délai
+  sim::octetsEnMarche = 0;
+  tourner(15000);
+  verifie(sim::octetsEnMarche == 0, "écran non rafraîchi moteur en marche (vu " +
+                                        std::to_string(sim::octetsEnMarche) + " octets)");
+  verifie(sim::msContreButee < 300, "moins de 0,3 s contre la butée (vu " +
+                                        std::to_string(sim::msContreButee) + " ms)");
   estFermee("bus coincé");
 }
 
@@ -2118,6 +2115,17 @@ void m11_tour() {
   verifie(estMoteur(), "puis le relevé (vu " + vu(0) + ")");
 }
 
+// Le bus lâche entre l'interrogation de l'horloge et sa lecture.
+void m9_lecture_ratee() {
+  demarrerAuteur(12, 0);
+  tourner(5000);
+  sim::lecturesRatees = 1000000;
+  tourner(5000);
+  aucunCode();
+  verifie(heureLocale().year() == 2026, "heure fausse jamais retenue");
+  sim::lecturesRatees = 0;
+}
+
 struct Cas {
   const char *critere;
   const char *titre;
@@ -2278,6 +2286,7 @@ const Cas CAS[] = {
   {"M8", "bus coincé dès la mise sous tension", m8_demarrage},
   {"M9", "vingt pannes de bus de 1 s", m9_breves},
   {"M9", "panne de bus de 5 min", m9_longue},
+  {"M9", "bus lâché pendant une lecture de l'heure", m9_lecture_ratee},
 };
 const int NOMBRE = sizeof CAS / sizeof CAS[0];
 

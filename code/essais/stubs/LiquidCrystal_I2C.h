@@ -33,6 +33,7 @@ public:
 private:
   // Un octet envoyé à l'écran coûte six échanges
   void octet() {
+    if (sim::moteurEnMarche()) ++sim::octetsEnMarche;
     for (int i = 0; i < 6; ++i) sim::echange();
   }
   void effacer() {
