@@ -210,17 +210,21 @@ n'ont pas été exécutés par Cowork.
 
 ## Clôture
 
-- [ ] Retour commité, avec les essais B et R
-- [ ] Modes d'emploi à jour (Cowork) : réglages, heure d'été, délais maximaux ; et
+- [x] Retour commité ; essais B au bilan, essais R reportés au brief 0007
+- [x] Modes d'emploi à jour (Cowork) : réglages, heure d'été, délais maximaux ; et
   journal des versions, 1.5.0
-- [ ] Reprise et glossaire à jour (« heure locale », « heure d'hiver »)
-- [ ] Rien à la barrière sur le dernier commit
+- [x] Reprise et glossaire à jour (« heure locale », « heure d'hiver »)
+- [x] Rien à la barrière sur le dernier commit
 
 ## Bilan
 
-Provisoire, au 2026-12-24. Programme téléversé le 2026-12-23. Au banc, d'après
+Terminé le 2026-12-25, au vu du [retour](../../retours/0006-retour-horloge.md) : H0 à H20
+satisfaits. Programme téléversé le 2026-12-23. Au banc, d'après
 l'auteur : B1, B2, B4, B5 et B7 réussis ; B3 conforme, mais l'écran affiche
 `Fermeture...` dans les deux sens, ce qui a rendu la consigne confuse ; B6 observé en
 partie, pour la même raison ; B8 non rapporté. Les essais ont révélé la panne du
 moteur : ce qui reste, B6 et R1 à R3, passe au
 [brief 0007](0007-moteur-qui-force.md).
+
+Contrôle de Cowork : 217 séries de quatre jours, pannes et appuis tirés au hasard, sans
+défaut, sauf l'heure répétée d'octobre, signalée dans le mode d'emploi.

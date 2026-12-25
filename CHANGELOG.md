@@ -7,9 +7,21 @@ et ce projet adhère au [Versionnage Sémantique](https://semver.org/lang/fr/).
 
 ---
 
-## [Non publié] — du 13 janvier au 23 décembre 2026
+## [1.6.0] — 24 décembre 2026, pas encore téléversée
 
-Le programme se présente toujours comme la version 1.4.0.
+### 🎉 Ajouté
+- **Capteur de courant INA226** : un moteur qui force s'arrête en moins d'une seconde
+- **Écran** : courant et tension du moteur ; sens du mouvement, démarrage compris
+- **Alertes** : capteur de courant absent, et 12 V trop bas moteur en marche
+
+### 🐛 Corrigé
+- **Programme arrêté pour toujours**, moteur compris, quand le bus de l'écran et de l'horloge se bloque
+
+## [1.5.0] — du 13 janvier au 23 décembre 2026
+
+### 🎉 Ajouté
+- **Date et heure réglables au bouton** (23 décembre)
+- **Heure d'été automatique** ; l'horloge garde l'heure d'hiver, et les années vont jusqu'à 2099 (23 décembre)
 
 ### 🔧 Modifié
 - **La nuit** : une porte ouverte se ferme 10 min après son dernier mouvement, obstacle compris, jusqu'à l'heure d'ouverture (23 décembre)

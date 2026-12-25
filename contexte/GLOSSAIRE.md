@@ -8,7 +8,7 @@
 > Tenu par Cowork, mis à jour dans le commit qui introduit ou précise un terme —
 > [METHODE.md](METHODE.md) §8.
 >
-> **Mis à jour le : 2026-12-24** (brief 0007)
+> **Mis à jour le : 2026-12-25** (briefs 0006 et 0007)
 
 ---
 
@@ -44,6 +44,8 @@ du programme a des identifiants français ; ils sont donnés quand ils diffèren
 | **une remontée** | la montée qui reprend la corde avant une fermeture — `REMONTEE` | « une ouverture », qui laisse la porte en haut |
 | **une ouverture due** | l'ouverture du matin, tant qu'elle n'a pas été tentée, une heure au plus | — |
 | **une heure fiable** | une heure que l'horloge n'a pas perdue, et dont le programme accepte l'année — `lostPower()`, `anneeRTCValide()` | — |
+| **l'heure locale** | celle de la montre, que le programme déduit de l'horloge — `heureLocale()` | « l'heure » seule, quand l'horloge pourrait être en cause |
+| **l'heure d'hiver** | UTC + 1, que l'horloge garde toute l'année | — |
 | **le simulateur** | le programme réel, exécuté sur un ordinateur avec un Arduino et une porte simulés | « le banc », qui est du matériel |
 | **acquitter** | effacer une erreur ou une alerte, par l'appui de 5 s | « réinitialiser » |
 | **l'encodeur** | le bouton rotatif KY-040, qui tourne et s'enfonce | « le bouton », qui est l'ancien bouton-poussoir |

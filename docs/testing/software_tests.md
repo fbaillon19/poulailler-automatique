@@ -238,7 +238,7 @@ EXPECTED RESULTS:
 VALIDATION:
 ☐ Blinking LED activated
 ☐ System remains operational
-☐ Time can be set again with the test_rtc sketch
+☐ Date and time can be set with the encoder
 ☐ No loss of other EEPROM parameters
 ```
 

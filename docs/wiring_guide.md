@@ -153,7 +153,10 @@ ALE         not connected
 - **Unplug the 12V before plugging the USB cable**
 - **No mains voltage inside the enclosure**
 - **Flyback diodes** on motor (protection against voltage spikes)
-- **470µF capacitor** in parallel on motor power supply (filtering)
+- **470µF capacitor, 25V or more**, between L298N `+12V` and `GND`, as close to the
+  module as possible, so **after** the INA226. Its striped leg goes to GND
+- **RTC on 3.3V, other modules on 5V**: fine on the same I2C bus. Do not move the RTC to
+  5V: many of these modules would then try to charge their non-rechargeable CR2032
 
 ### 🛡️ Arduino Protection
 - Using `INPUT_PULLUP` avoids external resistors

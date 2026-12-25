@@ -37,8 +37,9 @@ pio device monitor -d code         # moniteur série ; redémarre sans doute la 
 - Un fichier `.ino.cpp` resté après une compilation interrompue se supprime.
 - L'intégration continue compile le programme et `test_rtc` à chaque envoi.
 
-**`test_rtc`**, pour une horloge qui a perdu l'heure
-([utilisation](../docs/utilisation.md)). Il lui donne l'heure de sa compilation :
+**`test_rtc`** ne sert plus qu'à diagnostiquer le module : l'heure se règle au bouton
+([utilisation](../docs/utilisation.md)). ⚠️ À une horloge qui a perdu l'heure, il donne
+celle de sa compilation, l'été une heure de trop :
 vider d'abord son dossier, puis compiler et téléverser d'un trait.
 
 ```bash
@@ -69,6 +70,5 @@ porte simulés ; l'intégration continue le lance à chaque envoi :
 make -C code/essais
 ```
 
-Il montre aussi l'écran, caractère par caractère, et la LED. Il ne vérifie pas la
-rotation de l'encodeur, et ses entiers sont plus larges que ceux du Nano. Les essais sur le matériel :
+Il montre aussi l'écran, caractère par caractère, et la LED. Ses entiers sont plus larges que ceux du Nano. Les essais sur le matériel :
 [docs/testing](../docs/testing/README.md).

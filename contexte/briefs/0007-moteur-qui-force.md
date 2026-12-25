@@ -238,4 +238,12 @@ trois mineurs ; tous corrigés, et le prototype réessayé.
 
 ## Bilan
 
-*À écrire par Cowork.*
+Provisoire, au 2026-12-25 : M1 à M17 satisfaits d'après le
+[retour](../../retours/0007-retour-moteur-qui-force.md), D et R en attente.
+
+Contrôle de Cowork sur `1f2bfdd` : les 191 cas passent ; ses propres cas aussi, avec son
+propre simulateur du capteur ; puis 212 séries de quatre jours, bus, capteur, moteur et
+appuis en panne au hasard : aucune nuit porte ouverte sans signe, aucun moteur emballé.
+Les calculs sur 32 bits, que le simulateur ne vérifie pas, ont été relus : ils sont
+justes. Les trois points trouvés en chemin par l'exécutant sont acceptés : ils ne
+laissent pas la porte ouverte sans signe.

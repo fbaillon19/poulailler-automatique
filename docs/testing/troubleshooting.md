@@ -90,7 +90,7 @@ This guide follows a **symptom → diagnosis → solution** approach to quickly 
 
 **Solutions:**
 - 🟡 **Low RTC battery** → Replace CR2032 battery
-- 🟡 **Time never set** → Upload the test_rtc sketch, then the main program again (the settings do not include the clock)
+- 🟡 **Time never set** → Set the date and time with the encoder, after the tenth setting
 - 🟢 **Normal drift** → Recalibrate periodically
 
 ### 🌙 Light-triggered Closing Not Working
