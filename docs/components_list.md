@@ -35,7 +35,7 @@
 | | 10kΩ (LDR divider) | 1 | - | |
 | **Capacitors** | 100nF ceramic | 3 | - | Two of them filter the encoder (CLK, DT); assortment kit ~$5 |
 | | 10µF electrolytic | 1 | - | |
-| | 470µF electrolytic | 1 | - | |
+| | 100µF electrolytic, 25V or more | 2 | - | One on the L298N 12V, one on the 5V |
 | **LED** | Red 5mm | 1 | $0.5 | Fault indicator |
 
 ## 🔌 **Connectors and Wiring**

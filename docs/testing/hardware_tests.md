@@ -321,8 +321,8 @@ Validate motor control without connecting the final motor.
 ```
 Arduino  →  L298N
 ─────────────────
-D7       →  IN1
-D6       →  IN2
+D7       →  IN2
+D6       →  IN1
 5V       →  +5V (logic)
 GND      →  GND
 

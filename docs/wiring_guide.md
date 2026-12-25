@@ -15,8 +15,8 @@
 | **D3** | Red LED | Anode (+) | Fault indicator |
 | **D4** | KY-040 encoder | DT | Rotation |
 | **D5** | KY-040 encoder | SW | Push button (`INPUT_PULLUP`) |
-| **D6** | L298N | IN2 | Motor control direction 2 |
-| **D7** | L298N | IN1 | Motor control direction 1 |
+| **D6** | L298N | IN1 | Motor direction: down when HIGH |
+| **D7** | L298N | IN2 | Motor direction: up when HIGH |
 | **D8** | TOP limit switch | NO (Normally Open) | Door open detection |
 | **D9** | BOTTOM limit switch | NO (Normally Open) | Door closed detection |
 | **5V** | All modules but the RTC | VCC/+ | +5V power supply |
@@ -93,8 +93,8 @@ Arduino D9  ────┬──── NO (Normally Open) ──── GND
 ```
 Arduino     L298N       DC Motor      Power Supply
 ─────────────────────────────────────────────────────
-D7      →   IN1
-D6      →   IN2
+D6      →   IN1
+D7      →   IN2
             OUT1    →   Motor +
             OUT2    →   Motor -
 5V      →   +5V (logic)
@@ -102,6 +102,8 @@ GND     →   GND
             +12V    ←                ← INA226 IN-
             GND     ←                ← 12V Supply -
 ```
+If the door moves the wrong way, swap the two motor wires.
+
 ⚠️ IMPORTANT: Remove the 5V regulator jumper on the L298N
 - Located behind the power terminal block (3 pins)
 - Without removing it, 12V drops to ~7V
@@ -153,7 +155,7 @@ ALE         not connected
 - **Unplug the 12V before plugging the USB cable**
 - **No mains voltage inside the enclosure**
 - **Flyback diodes** on motor (protection against voltage spikes)
-- **470µF capacitor, 25V or more**, between L298N `+12V` and `GND`, as close to the
+- **100µF capacitor or more, rated 25V at least**, between L298N `+12V` and `GND`, as close to the
   module as possible, so **after** the INA226. Its striped leg goes to GND
 - **RTC on 3.3V, other modules on 5V**: fine on the same I2C bus. Do not move the RTC to
   5V: many of these modules would then try to charge their non-rechargeable CR2032
